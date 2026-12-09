@@ -28,6 +28,12 @@
 
 * { box-sizing: border-box; }
 
+/* Native oppførsel på iPhone: ingen dobbelttrykk-zoom og ingen gummistrikk-scroll. */
+html, body { touch-action: manipulation; overscroll-behavior: none; }
+
+/* Under 16px zoomer iOS inn ved fokus. */
+input, select, textarea { font-size: 16px; }
+
 html, body {
   margin: 0;
   background: var(--bg);
@@ -162,8 +168,7 @@ a.button {
 }
 
 input, select {
-  font: inherit;
-  font-size: 17px; /* Under 16px zoomer iOS inn ved fokus. */
+  font-family: inherit;
   color: var(--text);
   background: var(--surface);
   border: 1px solid var(--border);

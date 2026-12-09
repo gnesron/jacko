@@ -1,11 +1,12 @@
 import { listExercises } from '../exercise-store.js';
 import { getActiveSession, getSessionSets, addExerciseToSession } from '../session-store.js';
 import { renderExerciseList } from './exercises.js';
+import { navigate } from '../router.js';
 
 export async function render(root) {
   const session = await getActiveSession();
   if (!session) {
-    location.replace('#/session');
+    navigate('#/session');
     return;
   }
   const inSession = new Set((await getSessionSets(session.id)).map((set) => set.exerciseId));
@@ -38,6 +39,6 @@ export async function render(root) {
     event.preventDefault();
     const exerciseId = decodeURIComponent(link.getAttribute('href').split('/').pop());
     await addExerciseToSession(session, exerciseId);
-    location.hash = '#/session';
+    navigate('#/session');
   });
 }

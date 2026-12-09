@@ -10,6 +10,7 @@ import { groupByExercise, setLabels } from '../session-summary.js';
 import { formatDuration, formatInputNumber, formatNumber, parseDecimal, parseReps } from '../format.js';
 import { escapeHtml } from '../html.js';
 import { enableSwipeToDelete } from '../swipe.js';
+import { navigate } from '../router.js';
 
 function formatPrevious(previous, isBodyweight) {
   if (!previous) return '–';
@@ -65,7 +66,7 @@ export async function render(root) {
     `;
     root.querySelector('#start').addEventListener('click', async () => {
       await startSession();
-      location.hash = '#/session';
+      navigate('#/session');
     });
     return undefined;
   }
@@ -230,7 +231,7 @@ export async function render(root) {
   root.querySelector('#discard').addEventListener('click', async () => {
     if (!confirm('Forkaste hele økta? Alle sett i den blir slettet.')) return;
     await discardSession(session);
-    location.hash = '#/';
+    navigate('#/');
   });
 
   const disableSwipe = enableSwipeToDelete(cardsEl);

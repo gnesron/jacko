@@ -86,6 +86,15 @@ Appen har seks skjermer og en fast bunnmeny (Hjem, Historikk, Øvelser, Innstill
 
 **Krav til UI:** Alle trykkflater minst 44 × 44 pt. Tallfelt bruker `inputmode="decimal"` for kg og `inputmode="numeric"` for reps. Respekter `safe-area-inset` og systemets mørk/lys-modus.
 
+Appen skal oppføre seg som en native app på iPhone, uten zoom, uten gummistrikk-scroll og uten historikk å sveipe tilbake i:
+
+- **Viewport:** `<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">`.
+- **Ingen dobbelttrykk-zoom eller gummistrikk:** `html, body { touch-action: manipulation; overscroll-behavior: none; }`.
+- **Ingen zoom ved fokus:** `input`, `select` og `textarea` har minst 16px skriftstørrelse.
+- **Ingen knip-zoom:** `gesturestart` blokkeres med `preventDefault()` i `app.js`, siden iOS Safari ignorerer `user-scalable=no`.
+- **Ingen nettleserhistorikk:** skjermbytter bruker `location.replace()`, også for vanlige lenker, så det ikke finnes noe å sveipe tilbake til.
+- **Egne sveip skal fortsatt virke,** for eksempel sveip for å slette sett.
+
 ## Progresjonslogikk
 
 All sammenligning ligger i `js/progress.js` som rene funksjoner uten DOM, slik at de kan testes isolert.

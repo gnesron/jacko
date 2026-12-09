@@ -2,6 +2,7 @@ import { getActiveSession, getLastFinishedSession, getSessionSets, startSession 
 import { summarizeSession } from '../session-summary.js';
 import { formatDate, formatDuration, formatNumber } from '../format.js';
 import { escapeHtml } from '../html.js';
+import { navigate } from '../router.js';
 
 async function renderLastSession() {
   const last = await getLastFinishedSession();
@@ -32,6 +33,6 @@ export async function render(root) {
   root.querySelector('#start')?.addEventListener('click', async (event) => {
     event.target.disabled = true;
     await startSession();
-    location.hash = '#/session';
+    navigate('#/session');
   });
 }

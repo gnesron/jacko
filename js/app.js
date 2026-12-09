@@ -1,5 +1,5 @@
 import { installErrorLog, logError } from './errorlog.js';
-import { createRouter } from './router.js';
+import { createRouter, navigate } from './router.js';
 import { registerServiceWorker } from './sw-register.js';
 import { createActiveStrip } from './active-strip.js';
 import * as home from './views/home.js';
@@ -13,6 +13,17 @@ import * as exerciseDetail from './views/exercise-detail.js';
 import * as settings from './views/settings.js';
 
 installErrorLog();
+
+// Knip-zoom blokkeres her fordi iOS Safari ignorerer user-scalable=no.
+document.addEventListener('gesturestart', (event) => event.preventDefault());
+
+// Interne lenker bytter skjerm med location.replace, så det ikke bygges historikk å sveipe tilbake i.
+document.addEventListener('click', (event) => {
+  const link = event.target.closest('a[href^="#"]');
+  if (!link || event.defaultPrevented || event.metaKey || event.ctrlKey) return;
+  event.preventDefault();
+  navigate(link.getAttribute('href'));
+});
 
 const routes = [
   { pattern: '#/', view: home, tab: 'home' },

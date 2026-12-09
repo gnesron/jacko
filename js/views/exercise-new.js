@@ -1,6 +1,7 @@
 import { createExercise, EXERCISE_TYPES } from '../exercise-store.js';
 import { addExerciseToActiveSession } from '../session-store.js';
 import { escapeHtml } from '../html.js';
+import { navigate } from '../router.js';
 
 // Med ?return=session legges den nye øvelsen rett inn i den aktive økta.
 export function render(root, params) {
@@ -42,9 +43,9 @@ export function render(root, params) {
       const exercise = await createExercise({ name: data.get('name'), type: data.get('type') });
       if (fromSession) {
         await addExerciseToActiveSession(exercise.id);
-        location.hash = '#/session';
+        navigate('#/session');
       } else {
-        location.hash = '#/exercises';
+        navigate('#/exercises');
       }
     } catch (error) {
       errorEl.textContent = error.message;

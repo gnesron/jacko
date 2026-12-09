@@ -1,5 +1,6 @@
 import { getExercise, canDeleteExercise, deleteExercise, EXERCISE_TYPES } from '../exercise-store.js';
 import { escapeHtml } from '../html.js';
+import { navigate } from '../router.js';
 
 export async function render(root, params) {
   const exercise = await getExercise(params.id);
@@ -22,6 +23,6 @@ export async function render(root, params) {
   root.querySelector('#delete-exercise')?.addEventListener('click', async () => {
     if (!confirm(`Slette «${exercise.name}»?`)) return;
     await deleteExercise(exercise.id);
-    location.hash = '#/exercises';
+    navigate('#/exercises');
   });
 }

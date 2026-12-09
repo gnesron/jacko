@@ -6,6 +6,7 @@ import { summarizeSession } from '../session-summary.js';
 import { sessionPRs } from '../progress.js';
 import { formatDuration, formatNumber } from '../format.js';
 import { escapeHtml } from '../html.js';
+import { navigate } from '../router.js';
 
 function describePR(pr) {
   switch (pr.kind) {
@@ -35,7 +36,7 @@ async function findSessionPRs(session, sets) {
 export async function render(root) {
   const session = await getActiveSession();
   if (!session) {
-    location.replace('#/');
+    navigate('#/');
     return;
   }
   const sets = await getSessionSets(session.id);
@@ -74,11 +75,11 @@ export async function render(root) {
   root.querySelector('#finish')?.addEventListener('click', async (event) => {
     event.target.disabled = true;
     await finishSession(session);
-    location.hash = '#/';
+    navigate('#/');
   });
   root.querySelector('#discard')?.addEventListener('click', async () => {
     if (!confirm('Forkaste hele økta?')) return;
     await discardSession(session);
-    location.hash = '#/';
+    navigate('#/');
   });
 }
