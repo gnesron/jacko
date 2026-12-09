@@ -9,6 +9,10 @@ import { formatDate, formatNumber } from '../format.js';
 import { escapeHtml } from '../html.js';
 import { navigate } from '../router.js';
 
+const pointsFor = (timeline, key) => timeline
+  .filter((point) => point[key] != null)
+  .map((point) => ({ date: point.date, value: point[key] }));
+
 const shortDate = new Intl.DateTimeFormat('nb-NO', { day: 'numeric', month: 'short', year: 'numeric' });
 
 function recordRow(label, record, format) {
@@ -83,8 +87,9 @@ export async function render(root, params) {
   const chart = isBodyweight
     ? lineChart([{ label: 'Flest reps', className: 'series-a', points: timeline.map((p) => ({ date: p.date, value: p.maxReps })) }])
     : lineChart([
-      { label: 'Beste e1RM', className: 'series-a', points: timeline.filter((p) => p.bestE1rm != null).map((p) => ({ date: p.date, value: p.bestE1rm })) },
-      { label: 'Toppvekt', className: 'series-b', points: timeline.map((p) => ({ date: p.date, value: p.topWeight })) },
+      { label: 'Beste e1RM', className: 'series-a', points: pointsFor(timeline, 'bestE1rm') },
+      { label: 'Snitt e1RM', className: 'series-b', points: pointsFor(timeline, 'avgE1rm') },
+      { label: 'Volum', className: 'series-c', axis: 'right', points: pointsFor(timeline, 'volume') },
     ]);
 
   root.innerHTML = `

@@ -125,6 +125,11 @@ export function setPRs(set, prior, type = 'weight_reps') {
   return prs;
 }
 
+function average(values) {
+  const present = values.filter((value) => value != null);
+  return present.length ? present.reduce((sum, value) => sum + value, 0) / present.length : null;
+}
+
 export function setVolume(set) {
   return (set.weightKg ?? 0) * (set.reps ?? 0);
 }
@@ -163,7 +168,8 @@ export function sessionPRs(historySets, sessionsById, session, type = 'weight_re
 
 /**
  * Ett punkt per fullført økt der øvelsen har arbeidssett, eldste først:
- * { sessionId, date, topWeight, bestE1rm, maxReps, volume }.
+ * { sessionId, date, topWeight, bestE1rm, avgE1rm, maxReps, volume }.
+ * avgE1rm er snittet av settene som har e1RM (1–12 reps).
  */
 export function exerciseTimeline(historySets, sessionsById) {
   const bySession = new Map();
@@ -180,6 +186,7 @@ export function exerciseTimeline(historySets, sessionsById) {
       date: session.startedAt,
       topWeight: maxOf(sets.map((set) => set.weightKg)),
       bestE1rm: maxOf(sets.map((set) => e1rm(set.weightKg, set.reps))),
+      avgE1rm: average(sets.map((set) => e1rm(set.weightKg, set.reps))),
       maxReps: maxOf(sets.map((set) => set.reps)),
       volume: sets.reduce((sum, set) => sum + setVolume(set), 0),
     }));

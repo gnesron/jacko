@@ -26,6 +26,22 @@ export function templateExercisesFromSets(sets) {
     .map((group) => ({ exerciseId: group.exerciseId, sets: group.sets.length }));
 }
 
+export async function createEmptyTemplate() {
+  const template = { id: crypto.randomUUID(), name: 'Ny mal', exercises: [] };
+  await saveTemplate(template);
+  return template;
+}
+
+export const DEFAULT_TEMPLATE_SETS = 3;
+
+export async function addExerciseToTemplate(templateId, exerciseId) {
+  const template = await getTemplate(templateId);
+  if (template.exercises.some((item) => item.exerciseId === exerciseId)) return template;
+  const updated = { ...template, exercises: [...template.exercises, { exerciseId, sets: DEFAULT_TEMPLATE_SETS }] };
+  await saveTemplate(updated);
+  return updated;
+}
+
 export async function createTemplateFromSession(name, sets) {
   const cleanName = name.trim().replace(/\s+/g, ' ');
   if (!cleanName) throw new Error('Malen må ha et navn.');

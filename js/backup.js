@@ -36,7 +36,8 @@ export async function exportBackup() {
   let shared = false;
   if (navigator.canShare?.({ files: [file] })) {
     try {
-      await navigator.share({ files: [file], title: 'JACKO-backup' });
+      // Uten title: iOS lager ellers en ekstra tekstfil med tittelen.
+      await navigator.share({ files: [file] });
       shared = true;
     } catch (error) {
       if (error.name === 'AbortError') return false;

@@ -1,5 +1,5 @@
 import { getActiveSession, getLastFinishedSession, getSessionSets, startSession } from '../session-store.js';
-import { listTemplates, startSessionFromTemplate } from '../template-store.js';
+import { listTemplates, startSessionFromTemplate, createEmptyTemplate } from '../template-store.js';
 import { listExercises } from '../exercise-store.js';
 import { summarizeSession } from '../session-summary.js';
 import { formatDate, formatDuration, formatNumber } from '../format.js';
@@ -48,10 +48,13 @@ export async function render(root) {
     ${active
       ? '<a class="button button-primary" href="#/session">Fortsett økt</a>'
       : '<button type="button" class="button button-primary" id="start">Start tom økt</button>'}
-    <h2>Maler</h2>
+    <div class="section-header">
+      <h2>Maler</h2>
+      <button type="button" class="icon-button" id="new-template" aria-label="Ny mal">+</button>
+    </div>
     ${templates.length
       ? templates.map((template) => renderTemplate(template, exercisesById)).join('')
-      : '<p class="muted">Ingen maler ennå. Lagre en økt som mal når du fullfører den.</p>'}
+      : '<p class="muted">Ingen maler ennå. Trykk + for å lage en, eller lagre en økt som mal når du fullfører den.</p>'}
     <h2>Siste økt</h2>
     ${await renderLastSession()}
   `;
@@ -60,6 +63,12 @@ export async function render(root) {
     event.target.disabled = true;
     await startSession();
     navigate('#/session');
+  });
+
+  root.querySelector('#new-template').addEventListener('click', async (event) => {
+    event.target.disabled = true;
+    const template = await createEmptyTemplate();
+    navigate(`#/templates/${encodeURIComponent(template.id)}?new=1`);
   });
 
   root.addEventListener('click', async (event) => {

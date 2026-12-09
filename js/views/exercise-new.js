@@ -1,13 +1,18 @@
 import { createExercise, EXERCISE_TYPES } from '../exercise-store.js';
 import { getSession, addExerciseToSession } from '../session-store.js';
+import { addExerciseToTemplate } from '../template-store.js';
 import { sessionHref, addExerciseHref } from '../session-links.js';
 import { escapeHtml } from '../html.js';
 import { navigate } from '../router.js';
 
-// Med ?addTo=<øktId> legges den nye øvelsen rett inn i den økta.
+// Med ?addTo=<øktId> eller ?addToTemplate=<malId> legges den nye øvelsen rett inn der.
 export async function render(root, params) {
   const session = params.addTo ? await getSession(params.addTo) : null;
-  const backHref = session ? addExerciseHref(session) : '#/exercises';
+  const templateId = params.addToTemplate ?? null;
+  const templateHref = templateId ? `#/templates/${encodeURIComponent(templateId)}` : null;
+  let backHref = '#/exercises';
+  if (session) backHref = addExerciseHref(session);
+  else if (templateId) backHref = `${templateHref}/add`;
 
   root.innerHTML = `
     <div class="page-header">
@@ -45,6 +50,9 @@ export async function render(root, params) {
       if (session) {
         await addExerciseToSession(session, exercise.id);
         navigate(sessionHref(session));
+      } else if (templateId) {
+        await addExerciseToTemplate(templateId, exercise.id);
+        navigate(templateHref);
       } else {
         navigate('#/exercises');
       }

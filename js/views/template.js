@@ -25,7 +25,8 @@ export async function render(root, params) {
     </label>
     <h2>Øvelser</h2>
     <div class="card template-exercises"></div>
-    <button type="button" class="button button-primary" id="start">Start økt</button>
+    <a class="button wide add-template-exercise" href="#/templates/${encodeURIComponent(template.id)}/add">+ Øvelse</a>
+    <button type="button" class="button button-primary wide" id="start">Start økt</button>
     <button type="button" class="button-quiet danger wide" id="delete">Slett mal</button>
   `;
 
@@ -74,7 +75,14 @@ export async function render(root, params) {
     await update({ name });
   });
 
+  // En ny mal har standardnavnet merket, så det kan skrives over med en gang.
+  if (params.new) nameInput.addEventListener('focus', () => nameInput.select(), { once: true });
+
   root.querySelector('#start').addEventListener('click', async (event) => {
+    if (!template.exercises.length) {
+      alert('Legg til minst én øvelse først.');
+      return;
+    }
     if (await getActiveSession()) {
       if (confirm('En økt pågår allerede. Vil du gå til den?')) navigate('#/session');
       return;

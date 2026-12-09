@@ -426,11 +426,15 @@ h3 { font-size: 17px; margin: 16px 0 8px; }
 
 .series-b { --series: var(--good); }
 
+.series-c { --series: #ca8a04; }
+
+.series-b .chart-line { stroke-dasharray: 5 4; }
+
 .chart .chart-line { stroke: var(--series); }
 
 .chart .chart-dot { fill: var(--series); }
 
-.chart-legend { display: flex; gap: 16px; margin-top: 8px; font-size: 14px; color: var(--muted); }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; font-size: 14px; color: var(--muted); }
 
 .chart-legend-item i {
   display: inline-block;
@@ -537,3 +541,20 @@ h3 { font-size: 17px; margin: 16px 0 8px; }
 
 .template-option input[type="text"][hidden] { display: none; }
 
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 24px 0 8px;
+}
+
+.section-header h2 { margin: 0; }
+
+.icon-button {
+  width: 44px;
+  padding: 0;
+  font-size: 24px;
+  line-height: 1;
+  color: var(--accent);
+}

@@ -170,6 +170,7 @@ test('tidslinjen har ett punkt per fullført økt, eldste først', () => {
     ['s2', 100, 8, 300 + 720],
   ]);
   assert.ok(Math.abs(timeline[1].bestE1rm - 114) < 1e-9); // 90 × 8 slår 100 × 3 (110)
+  assert.ok(Math.abs(timeline[1].avgE1rm - (110 + 114) / 2) < 1e-9);
 });
 
 test('rekorder peker på økta der de først ble satt', () => {
@@ -192,4 +193,14 @@ test('kroppsvekt har bare reps-rekord, og tom historikk gir ingen rekorder', () 
     reps: { value: 12, date: s2.startedAt, sessionId: 's2' },
   });
   assert.deepEqual(personalRecords([], sessions()), { weight: null, e1rm: null, volume: null, repsAtWeight: [] });
+});
+
+test('snitt-e1RM hopper over sett med over 12 reps', () => {
+  const history = [
+    set({ sessionId: 's1', weightKg: 60, reps: 15 }),
+    set({ sessionId: 's1', weightKg: 90, reps: 6, setIndex: 2 }),
+  ];
+  const [point] = exerciseTimeline(history, sessions(s1));
+  assert.ok(Math.abs(point.avgE1rm - 108) < 1e-9);
+  assert.equal(exerciseTimeline([set({ sessionId: 's1', reps: 20 })], sessions(s1))[0].avgE1rm, null);
 });
