@@ -2,13 +2,6 @@ import { DB_NAME, SCHEMA_VERSION, runMigrations } from './migrations.js';
 
 let dbPromise = null;
 
-function promisify(request) {
-  return new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
-
 export function openDb() {
   if (dbPromise) return dbPromise;
   dbPromise = new Promise((resolve, reject) => {
@@ -28,21 +21,36 @@ export function openDb() {
   return dbPromise;
 }
 
-async function withStore(storeName, mode, action) {
+// fn får transaksjonen og må gjøre alle forespørsler synkront; ingen await inni.
+export async function transaction(storeNames, mode, fn) {
   const db = await openDb();
-  const tx = db.transaction(storeName, mode);
+  const tx = db.transaction(storeNames, mode);
   const done = new Promise((resolve, reject) => {
     tx.oncomplete = resolve;
     tx.onerror = () => reject(tx.error);
     tx.onabort = () => reject(tx.error || new Error('Transaksjonen ble avbrutt'));
   });
-  const result = await promisify(action(tx.objectStore(storeName)));
+  const result = fn(tx);
   await done;
   return result;
 }
 
+async function withStore(storeName, mode, action) {
+  let request;
+  await transaction(storeName, mode, (tx) => { request = action(tx.objectStore(storeName)); });
+  return request.result;
+}
+
 export function getAll(storeName) {
   return withStore(storeName, 'readonly', (store) => store.getAll());
+}
+
+export function getAllFromIndex(storeName, indexName, query) {
+  return withStore(storeName, 'readonly', (store) => store.index(indexName).getAll(query));
+}
+
+export function countFromIndex(storeName, indexName, query) {
+  return withStore(storeName, 'readonly', (store) => store.index(indexName).count(query));
 }
 
 export function get(storeName, key) {
@@ -51,4 +59,8 @@ export function get(storeName, key) {
 
 export function put(storeName, value) {
   return withStore(storeName, 'readwrite', (store) => store.put(value));
+}
+
+export function remove(storeName, key) {
+  return withStore(storeName, 'readwrite', (store) => store.delete(key));
 }

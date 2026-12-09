@@ -1,12 +1,17 @@
-import { createExercise, EXERCISE_TYPES, MUSCLE_GROUPS } from '../exercise-store.js';
+import { createExercise, EXERCISE_TYPES } from '../exercise-store.js';
+import { addExerciseToActiveSession } from '../session-store.js';
 import { escapeHtml } from '../html.js';
 
+// Med ?return=session legges den nye øvelsen rett inn i den aktive økta.
 export function render(root, params) {
+  const fromSession = params.return === 'session';
+  const backHref = fromSession ? '#/session/add' : '#/exercises';
+
   root.innerHTML = `
     <div class="page-header">
-      <a class="button" href="#/exercises">Avbryt</a>
+      <h1>Ny øvelse</h1>
+      <a class="button" href="${backHref}">Avbryt</a>
     </div>
-    <h1>Ny øvelse</h1>
     <form class="form" novalidate>
       <label class="field">
         <span>Navn</span>
@@ -21,13 +26,6 @@ export function render(root, params) {
           `).join('')}
         </div>
       </fieldset>
-      <label class="field">
-        <span>Muskelgruppe</span>
-        <select name="muscleGroup">
-          <option value="">Ingen</option>
-          ${MUSCLE_GROUPS.map((group) => `<option>${group}</option>`).join('')}
-        </select>
-      </label>
       <p class="form-error" role="alert" hidden></p>
       <button type="submit" class="button button-primary">Lagre</button>
     </form>
@@ -41,12 +39,13 @@ export function render(root, params) {
     const submit = form.querySelector('[type="submit"]');
     submit.disabled = true;
     try {
-      await createExercise({
-        name: data.get('name'),
-        type: data.get('type'),
-        muscleGroup: data.get('muscleGroup'),
-      });
-      location.hash = '#/exercises';
+      const exercise = await createExercise({ name: data.get('name'), type: data.get('type') });
+      if (fromSession) {
+        await addExerciseToActiveSession(exercise.id);
+        location.hash = '#/session';
+      } else {
+        location.hash = '#/exercises';
+      }
     } catch (error) {
       errorEl.textContent = error.message;
       errorEl.hidden = false;

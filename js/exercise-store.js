@@ -1,14 +1,9 @@
-import { getAll, get, put } from './db.js';
+import { getAll, get, put, remove, countFromIndex } from './db.js';
 
 export const EXERCISE_TYPES = {
   weight_reps: 'Vekt og reps',
   bodyweight_reps: 'Kroppsvekt',
 };
-
-export const MUSCLE_GROUPS = [
-  'Bryst', 'Rygg', 'Skuldre', 'Biceps', 'Triceps', 'Underarmer',
-  'Lår forside', 'Lår bakside', 'Sete', 'Legger', 'Mage', 'Helkropp', 'Annet',
-];
 
 export function normalizeName(name) {
   return name.trim().replace(/\s+/g, ' ');
@@ -16,6 +11,11 @@ export function normalizeName(name) {
 
 function sameName(a, b) {
   return a.localeCompare(b, 'nb', { sensitivity: 'accent' }) === 0;
+}
+
+export function matchesQuery(exercise, query) {
+  const q = query.trim().toLocaleLowerCase('nb');
+  return !q || exercise.name.toLocaleLowerCase('nb').includes(q);
 }
 
 export async function listExercises({ includeArchived = false } = {}) {
@@ -29,8 +29,8 @@ export function getExercise(id) {
   return get('exercises', id);
 }
 
-export async function createExercise({ name, type, muscleGroup }) {
-  const cleanName = normalizeName(name);
+export async function createExercise({ name, type }) {
+  const cleanName = normalizeName(name ?? '');
   if (!cleanName) throw new Error('Øvelsen må ha et navn.');
   if (!EXERCISE_TYPES[type]) throw new Error(`Ukjent øvelsestype: ${type}`);
 
@@ -43,10 +43,22 @@ export async function createExercise({ name, type, muscleGroup }) {
     id: crypto.randomUUID(),
     name: cleanName,
     type,
-    muscleGroup: muscleGroup || null,
+    muscleGroup: null,
     archived: false,
     createdAt: new Date().toISOString(),
   };
   await put('exercises', exercise);
   return exercise;
+}
+
+// Også sett i en pågående økt teller, slik at en øvelse i bruk ikke kan slettes.
+export async function canDeleteExercise(id) {
+  return (await countFromIndex('sets', 'exerciseId', id)) === 0;
+}
+
+export async function deleteExercise(id) {
+  if (!(await canDeleteExercise(id))) {
+    throw new Error('Øvelsen har registrerte sett og kan ikke slettes.');
+  }
+  await remove('exercises', id);
 }

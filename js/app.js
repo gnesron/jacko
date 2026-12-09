@@ -1,8 +1,10 @@
 import { installErrorLog, logError } from './errorlog.js';
 import { createRouter } from './router.js';
 import { registerServiceWorker } from './sw-register.js';
+import { createActiveStrip } from './active-strip.js';
 import * as home from './views/home.js';
 import * as session from './views/session.js';
+import * as sessionAdd from './views/session-add.js';
 import * as finish from './views/finish.js';
 import * as history from './views/history.js';
 import * as exercises from './views/exercises.js';
@@ -14,8 +16,9 @@ installErrorLog();
 
 const routes = [
   { pattern: '#/', view: home, tab: 'home' },
-  { pattern: '#/session', view: session, tab: null },
-  { pattern: '#/session/finish', view: finish, tab: null },
+  { pattern: '#/session', view: session, tab: null, sessionScreen: true },
+  { pattern: '#/session/add', view: sessionAdd, tab: null, sessionScreen: true },
+  { pattern: '#/session/finish', view: finish, tab: null, sessionScreen: true },
   { pattern: '#/history', view: history, tab: 'history' },
   { pattern: '#/exercises', view: exercises, tab: 'exercises' },
   { pattern: '#/exercises/new', view: exerciseNew, tab: 'exercises' },
@@ -24,23 +27,34 @@ const routes = [
 ];
 
 const viewRoot = document.getElementById('view');
+const refreshActiveStrip = createActiveStrip(document.getElementById('active-strip'));
 let currentRender = 0;
+let cleanupView = null;
 
 // Visningen tegnes i et løst element og settes inn bare hvis brukeren ikke har navigert videre i mellomtiden.
+// render() kan returnere en opprydder (f.eks. for tidtakere) som kalles når skjermen forlates.
 async function showRoute(route, params) {
   const renderId = ++currentRender;
   for (const link of document.querySelectorAll('.tabbar a')) {
     if (link.dataset.tab === route.tab) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
+  refreshActiveStrip(Boolean(route.sessionScreen)).catch(logError);
+
   const container = document.createElement('div');
+  let cleanup = null;
   try {
-    await route.view.render(container, params);
+    cleanup = await route.view.render(container, params);
   } catch (error) {
     logError(error);
     container.innerHTML = '<h1>Noe gikk galt</h1><p class="muted">Se Innstillinger → Feillogg.</p>';
   }
-  if (renderId !== currentRender) return;
+  if (renderId !== currentRender) {
+    if (typeof cleanup === 'function') cleanup();
+    return;
+  }
+  if (cleanupView) cleanupView();
+  cleanupView = typeof cleanup === 'function' ? cleanup : null;
   viewRoot.replaceChildren(container);
   window.scrollTo(0, 0);
 }

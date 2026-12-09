@@ -1,0 +1,118 @@
+import { getAll, get, getAllFromIndex, put, transaction } from './db.js';
+
+// Sett som ikke er huket av lagres med completedAt: null. Null er ikke en gyldig
+// IndexedDB-nøkkel, så de havner aldri i indeksen [exerciseId, completedAt].
+
+export async function getActiveSession() {
+  const sessions = await getAll('sessions');
+  return sessions.find((session) => !session.finishedAt) ?? null;
+}
+
+export async function getLastFinishedSession() {
+  const sessions = await getAll('sessions');
+  return sessions
+    .filter((session) => session.finishedAt)
+    .sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0] ?? null;
+}
+
+export function getSession(id) {
+  return get('sessions', id);
+}
+
+export async function startSession() {
+  const active = await getActiveSession();
+  if (active) return active;
+  const session = {
+    id: crypto.randomUUID(),
+    templateId: null,
+    name: 'Økt',
+    startedAt: new Date().toISOString(),
+    finishedAt: null,
+    notes: null,
+  };
+  await put('sessions', session);
+  return session;
+}
+
+export async function getSessionSets(sessionId) {
+  const sets = await getAllFromIndex('sets', 'sessionId', sessionId);
+  return sets.sort((a, b) => a.order - b.order || a.setIndex - b.setIndex);
+}
+
+function newSet(sessionId, exerciseId, order, setIndex, from = {}) {
+  return {
+    id: crypto.randomUUID(),
+    sessionId,
+    exerciseId,
+    order,
+    setIndex,
+    weightKg: from.weightKg ?? null,
+    reps: from.reps ?? null,
+    isWarmup: false,
+    completedAt: null,
+  };
+}
+
+export async function addExerciseToSession(sessionId, exerciseId) {
+  const sets = await getSessionSets(sessionId);
+  const order = sets.reduce((max, set) => Math.max(max, set.order), 0) + 1;
+  const set = newSet(sessionId, exerciseId, order, 1);
+  await put('sets', set);
+  return set;
+}
+
+export async function addExerciseToActiveSession(exerciseId) {
+  const session = await getActiveSession();
+  if (!session) throw new Error('Ingen aktiv økt.');
+  return addExerciseToSession(session.id, exerciseId);
+}
+
+// Nytt sett kopierer verdiene fra det siste settet på øvelsen.
+export async function addSet(exerciseSets) {
+  const last = exerciseSets[exerciseSets.length - 1];
+  const set = newSet(last.sessionId, last.exerciseId, last.order, last.setIndex + 1, last);
+  await put('sets', set);
+  return set;
+}
+
+export function saveSet(set) {
+  return put('sets', set);
+}
+
+export function deleteSet(set, exerciseSets) {
+  const remaining = exerciseSets.filter((other) => other.id !== set.id);
+  remaining.forEach((other, i) => { other.setIndex = i + 1; });
+  return transaction('sets', 'readwrite', (tx) => {
+    const store = tx.objectStore('sets');
+    store.delete(set.id);
+    remaining.forEach((other) => store.put(other));
+  }).then(() => remaining);
+}
+
+export function removeExerciseFromSession(exerciseSets) {
+  return transaction('sets', 'readwrite', (tx) => {
+    const store = tx.objectStore('sets');
+    exerciseSets.forEach((set) => store.delete(set.id));
+  });
+}
+
+// Sett som ikke er huket av, forkastes når økta fullføres.
+export async function finishSession(session) {
+  const sets = await getSessionSets(session.id);
+  const finished = { ...session, finishedAt: new Date().toISOString() };
+  await transaction(['sessions', 'sets'], 'readwrite', (tx) => {
+    const setStore = tx.objectStore('sets');
+    sets.filter((set) => !set.completedAt).forEach((set) => setStore.delete(set.id));
+    tx.objectStore('sessions').put(finished);
+  });
+  return finished;
+}
+
+export async function discardSession(session) {
+  const sets = await getSessionSets(session.id);
+  await transaction(['sessions', 'sets'], 'readwrite', (tx) => {
+    const setStore = tx.objectStore('sets');
+    sets.forEach((set) => setStore.delete(set.id));
+    tx.objectStore('sessions').delete(session.id);
+  });
+}
