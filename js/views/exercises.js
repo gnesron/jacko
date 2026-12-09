@@ -27,7 +27,9 @@ export function renderExerciseList(listEl, exercises, query, { hrefFor, newHref,
 }
 
 export async function render(root) {
-  const exercises = await listExercises();
+  const all = await listExercises({ includeArchived: true });
+  const exercises = all.filter((exercise) => !exercise.archived);
+  const archived = all.filter((exercise) => exercise.archived);
   root.innerHTML = `
     <div class="page-header">
       <h1>Øvelser</h1>
@@ -36,6 +38,16 @@ export async function render(root) {
     <input type="search" class="search" placeholder="Søk" aria-label="Søk i øvelser"
            autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
     <div class="exercise-list"></div>
+    ${archived.length ? `
+      <details class="archived">
+        <summary>Arkiverte øvelser (${archived.length})</summary>
+        <ul class="list">
+          ${archived.map((exercise) => `
+            <li><a href="#/exercises/${encodeURIComponent(exercise.id)}">${escapeHtml(exercise.name)}</a></li>
+          `).join('')}
+        </ul>
+      </details>
+    ` : ''}
   `;
   const search = root.querySelector('.search');
   const listEl = root.querySelector('.exercise-list');

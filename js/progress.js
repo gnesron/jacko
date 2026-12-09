@@ -160,3 +160,60 @@ export function sessionPRs(historySets, sessionsById, session, type = 'weight_re
   const volume = sessionVolumePR(historySets, sessionsById, session, type);
   return [...best.values(), ...(volume ? [volume] : [])];
 }
+
+/**
+ * Ett punkt per fullført økt der øvelsen har arbeidssett, eldste først:
+ * { sessionId, date, topWeight, bestE1rm, maxReps, volume }.
+ */
+export function exerciseTimeline(historySets, sessionsById) {
+  const bySession = new Map();
+  for (const set of historySets) {
+    const session = sessionsById.get(set.sessionId);
+    if (!isWorkingSet(set) || !session?.finishedAt) continue;
+    if (!bySession.has(session.id)) bySession.set(session.id, { session, sets: [] });
+    bySession.get(session.id).sets.push(set);
+  }
+  return [...bySession.values()]
+    .sort((a, b) => a.session.startedAt.localeCompare(b.session.startedAt))
+    .map(({ session, sets }) => ({
+      sessionId: session.id,
+      date: session.startedAt,
+      topWeight: maxOf(sets.map((set) => set.weightKg)),
+      bestE1rm: maxOf(sets.map((set) => e1rm(set.weightKg, set.reps))),
+      maxReps: maxOf(sets.map((set) => set.reps)),
+      volume: sets.reduce((sum, set) => sum + setVolume(set), 0),
+    }));
+}
+
+// Første økt som nådde toppverdien, slik at rekorden peker på når den ble satt.
+function bestPoint(timeline, key) {
+  return timeline.reduce((best, point) => (
+    point[key] != null && (!best || compareNumbers(point[key], best.value) > 0)
+      ? { value: point[key], date: point.date, sessionId: point.sessionId }
+      : best
+  ), null);
+}
+
+/**
+ * Gjeldende rekorder for en øvelse. For kroppsvekt bare flest reps.
+ * repsAtWeight er flest reps per vekt, tyngste vekt først.
+ */
+export function personalRecords(historySets, sessionsById, type = 'weight_reps') {
+  const timeline = exerciseTimeline(historySets, sessionsById);
+  if (type === 'bodyweight_reps') return { reps: bestPoint(timeline, 'maxReps') };
+
+  const repsByWeight = new Map();
+  for (const set of historySets) {
+    if (!isWorkingSet(set) || set.weightKg == null || !sessionsById.get(set.sessionId)?.finishedAt) continue;
+    const key = round(set.weightKg);
+    if (!repsByWeight.has(key) || set.reps > repsByWeight.get(key).reps) {
+      repsByWeight.set(key, { weightKg: set.weightKg, reps: set.reps });
+    }
+  }
+  return {
+    weight: bestPoint(timeline, 'topWeight'),
+    e1rm: bestPoint(timeline, 'bestE1rm'),
+    volume: bestPoint(timeline, 'volume'),
+    repsAtWeight: [...repsByWeight.values()].sort((a, b) => b.weightKg - a.weightKg),
+  };
+}

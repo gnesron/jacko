@@ -41,13 +41,13 @@ export function getSession(id) {
   return get('sessions', id);
 }
 
-export async function startSession() {
+export async function startSession({ name = 'Økt', templateId = null } = {}) {
   const active = await getActiveSession();
   if (active) return active;
   const session = {
     id: crypto.randomUUID(),
-    templateId: null,
-    name: 'Økt',
+    templateId,
+    name,
     startedAt: new Date().toISOString(),
     finishedAt: null,
     notes: null,
@@ -83,16 +83,18 @@ export function getExerciseHistory(exerciseId) {
   return getAllFromIndex('sets', 'exerciseId', exerciseId);
 }
 
-// Øvelsen får like mange sett som forrige gang, forhåndsutfylt med forrige økts verdier.
-export async function addExerciseToSession(session, exerciseId) {
+// Øvelsen får like mange sett som forrige gang (eller plannedSets fra en mal),
+// forhåndsutfylt med forrige økts verdier. Ekstra planlagte sett kopierer forrige økts siste sett.
+export async function addExerciseToSession(session, exerciseId, plannedSets = null) {
   const [sessionSets, history, sessionsById] = await Promise.all([
     getSessionSets(session.id), getExerciseHistory(exerciseId), getSessionsById(),
   ]);
   const order = sessionSets.reduce((max, set) => Math.max(max, set.order), 0) + 1;
   const previous = previousSessionSets(history, sessionsById, session);
-  const sets = previous.length
-    ? previous.map((prev, i) => newSet(session.id, exerciseId, order, i + 1, prev))
-    : [newSet(session.id, exerciseId, order, 1)];
+  const count = plannedSets ?? Math.max(previous.length, 1);
+  const sets = Array.from({ length: count }, (_, i) => (
+    newSet(session.id, exerciseId, order, i + 1, previous[i] ?? previous[previous.length - 1])
+  ));
   await transaction('sets', 'readwrite', (tx) => {
     sets.forEach((set) => tx.objectStore('sets').put(set));
   });

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   e1rm, compareSet, isGoodStatus, previousSessionSets, matchPrevious,
-  priorSets, setPRs, sessionVolumePR, sessionPRs,
+  priorSets, setPRs, sessionVolumePR, sessionPRs, exerciseTimeline, personalRecords,
 } from '../js/progress.js';
 
 let nextId = 0;
@@ -153,4 +153,43 @@ test('oppsummeringen viser beste PR per type', () => {
   assert.equal(byKind.weight, 110);
   assert.ok(Math.abs(byKind.e1rm - 122.5) < 1e-9);
   assert.equal(byKind.volume, 105 * 5 + 110 * 3);
+});
+
+test('tidslinjen har ett punkt per fullført økt, eldste først', () => {
+  const unfinished = { id: 'u', startedAt: '2026-01-04T10:00:00Z', finishedAt: null };
+  const history = [
+    set({ sessionId: 's2', weightKg: 100, reps: 3 }),
+    set({ sessionId: 's2', weightKg: 90, reps: 8, setIndex: 2 }),
+    set({ sessionId: 's2', weightKg: 120, reps: 1, isWarmup: true }),
+    set({ sessionId: 's1', weightKg: 80, reps: 5 }),
+    set({ sessionId: 'u', weightKg: 200, reps: 1 }),
+  ];
+  const timeline = exerciseTimeline(history, sessions(s1, s2, unfinished));
+  assert.deepEqual(timeline.map((p) => [p.sessionId, p.topWeight, p.maxReps, p.volume]), [
+    ['s1', 80, 5, 400],
+    ['s2', 100, 8, 300 + 720],
+  ]);
+  assert.ok(Math.abs(timeline[1].bestE1rm - 114) < 1e-9); // 90 × 8 slår 100 × 3 (110)
+});
+
+test('rekorder peker på økta der de først ble satt', () => {
+  const history = [
+    set({ sessionId: 's1', weightKg: 100, reps: 5 }),
+    set({ sessionId: 's1', weightKg: 80, reps: 10, setIndex: 2 }),
+    set({ sessionId: 's2', weightKg: 100, reps: 4 }),
+    set({ sessionId: 's2', weightKg: 80, reps: 12, setIndex: 2 }),
+  ];
+  const records = personalRecords(history, sessions(s1, s2));
+  assert.deepEqual(records.weight, { value: 100, date: s1.startedAt, sessionId: 's1' });
+  assert.equal(records.e1rm.sessionId, 's1'); // 116,7 mot 112
+  assert.equal(records.volume.sessionId, 's2'); // 1360 mot 1300
+  assert.deepEqual(records.repsAtWeight, [{ weightKg: 100, reps: 5 }, { weightKg: 80, reps: 12 }]);
+});
+
+test('kroppsvekt har bare reps-rekord, og tom historikk gir ingen rekorder', () => {
+  const history = [set({ sessionId: 's1', weightKg: null, reps: 10 }), set({ sessionId: 's2', weightKg: null, reps: 12 })];
+  assert.deepEqual(personalRecords(history, sessions(s1, s2), 'bodyweight_reps'), {
+    reps: { value: 12, date: s2.startedAt, sessionId: 's2' },
+  });
+  assert.deepEqual(personalRecords([], sessions()), { weight: null, e1rm: null, volume: null, repsAtWeight: [] });
 });

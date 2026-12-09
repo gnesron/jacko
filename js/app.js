@@ -12,6 +12,7 @@ import * as exercises from './views/exercises.js';
 import * as exerciseNew from './views/exercise-new.js';
 import * as exerciseDetail from './views/exercise-detail.js';
 import * as settings from './views/settings.js';
+import * as template from './views/template.js';
 
 installErrorLog();
 
@@ -38,6 +39,7 @@ const routes = [
   { pattern: '#/exercises/new', view: exerciseNew, tab: 'exercises' },
   { pattern: '#/exercises/:id', view: exerciseDetail, tab: 'exercises' },
   { pattern: '#/settings', view: settings, tab: 'settings' },
+  { pattern: '#/templates/:id', view: template, tab: 'home' },
 ];
 
 const viewRoot = document.getElementById('view');

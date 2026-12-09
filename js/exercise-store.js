@@ -62,3 +62,7 @@ export async function deleteExercise(id) {
   }
   await remove('exercises', id);
 }
+
+export function setArchived(exercise, archived) {
+  return put('exercises', { ...exercise, archived });
+}

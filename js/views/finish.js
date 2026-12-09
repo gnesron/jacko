@@ -2,6 +2,7 @@ import {
   getActiveSession, getSessionSets, finishSession, discardSession, getSessionsById, getExerciseHistory,
 } from '../session-store.js';
 import { listExercises } from '../exercise-store.js';
+import { getTemplate, createTemplateFromSession, updateTemplateFromSession } from '../template-store.js';
 import { summarizeSession } from '../session-summary.js';
 import { sessionPRs } from '../progress.js';
 import { formatDuration, formatNumber } from '../format.js';
@@ -42,6 +43,7 @@ export async function render(root) {
   const sets = await getSessionSets(session.id);
   const summary = summarizeSession(session, sets);
   const prsByExercise = await findSessionPRs(session, sets);
+  const template = session.templateId ? await getTemplate(session.templateId) : null;
 
   root.innerHTML = `
     <div class="page-header">
@@ -66,14 +68,46 @@ export async function render(root) {
       </div>
     ` : ''}
     ${summary.uncompletedCount ? `<p class="muted">${summary.uncompletedCount} sett er ikke huket av og blir fjernet.</p>` : ''}
+    ${summary.setCount ? `
+      <div class="card template-option">
+        <label class="checkbox">
+          <input type="checkbox" id="save-template">
+          <span>${template ? `Oppdater malen «${escapeHtml(template.name)}» med denne økta` : 'Lagre som mal'}</span>
+        </label>
+        ${template ? '' : `
+          <input type="text" id="template-name" placeholder="Navn, f.eks. Overkropp" autocomplete="off"
+                 autocapitalize="sentences" enterkeyhint="done" aria-label="Navn på malen" hidden>
+        `}
+        <p class="form-error" role="alert" hidden></p>
+      </div>
+    ` : ''}
     ${summary.setCount
       ? '<button type="button" class="button button-primary" id="finish">Fullfør økt</button>'
       : `<p class="muted">Ingen sett er huket av.</p>
          <button type="button" class="button button-danger wide" id="discard">Forkast økt</button>`}
   `;
 
+  const saveTemplate = root.querySelector('#save-template');
+  const templateName = root.querySelector('#template-name');
+  saveTemplate?.addEventListener('change', () => {
+    if (!templateName) return;
+    templateName.hidden = !saveTemplate.checked;
+    if (saveTemplate.checked) templateName.focus();
+  });
+
   root.querySelector('#finish')?.addEventListener('click', async (event) => {
+    const errorEl = root.querySelector('.template-option .form-error');
+    if (saveTemplate?.checked && templateName && !templateName.value.trim()) {
+      errorEl.textContent = 'Gi malen et navn.';
+      errorEl.hidden = false;
+      templateName.focus();
+      return;
+    }
     event.target.disabled = true;
+    if (saveTemplate?.checked) {
+      if (template) await updateTemplateFromSession(template, sets);
+      else await createTemplateFromSession(templateName.value, sets);
+    }
     await finishSession(session);
     navigate('#/');
   });
