@@ -43,7 +43,8 @@ Appen er ren HTML, CSS og JavaScript uten byggesteg, rammeverk eller npm-avhengi
 - `index.html`, `manifest.json`, `sw.js`
 - `css/app.css`
 - `js/app.js` (oppstart og ruting), `js/db.js`, `js/progress.js` (sammenligningslogikk), `js/views/*.js` (én fil per skjerm)
-- `icons/icon-180.png`, `icons/icon-512.png`
+- `icons/icon-180.png`, `icons/icon-192.png`, `icons/icon-512.png`
+- `fonts/jolly-lodger-latin.woff2` (tittelfont, SIL Open Font License i `fonts/OFL.txt`)
 
 Alle stier skal være relative, siden appen ligger under `/``j``ac``ko``/` og ikke i roten av domenet.
 
@@ -69,7 +70,7 @@ Fem object stores i IndexedDB-databasen `treningslogg`. Alle id-er er UUID-er fr
 
 ## Skjermer og brukerflyt
 
-Appen har seks skjermer og en fast bunnmeny (Hjem, Historikk, Øvelser, Innstillinger). Under en aktiv økt viser bunnmenyen en stripe med tid og «Fortsett økt».
+Appen har seks skjermer og en fast bunnmeny med ikoner i stedet for tekst: Hjem (hus), Historikk (bok), Øvelser (biceps som strammes) og Innstillinger (tannhjul). Aktiv fane er blå, de andre grå. Under en aktiv økt viser bunnmenyen en stripe med tid og «Fortsett økt».
 
 1. **Hjem:** Stor knapp «Start tom økt», under den malene som kort. Dato og sammendrag for siste økt.
 2. **Aktiv økt:** Tittel, varighet og øvelsene i rekkefølge. Hver øvelse er et kort med en rad per sett:
@@ -82,7 +83,7 @@ Appen har seks skjermer og en fast bunnmeny (Hjem, Historikk, Øvelser, Innstill
 3. **Fullfør:** Oppsummering med varighet, totalt volum (kg × reps), antall sett og nye PR-er. Valg om å lagre økta som mal.
 4. **Historikk:** Liste over økter, nyeste først. Trykk åpner økta med alle sett og kan redigeres.
 5. **Øvelsesdetalj:** Graf over beste e1RM og toppvekt over tid, PR-liste og alle tidligere sett for øvelsen.
-6. **Innstillinger:**  appversjon.
+6. **Innstillinger:** eksport og import av data, appversjon og feillogg.
 
 **Krav til UI:** Alle trykkflater minst 44 × 44 pt. Tallfelt bruker `inputmode="decimal"` for kg og `inputmode="numeric"` for reps. Respekter `safe-area-inset` og systemets mørk/lys-modus.
 
@@ -148,7 +149,7 @@ Appen skal kunne installeres fra Safari og virke i flymodus etter første besøk
 
 ## Byggerekkefølge
 
-Appen bygges i sju steg. Hvert steg testes på iPhone og committes før neste starter.
+Appen bygges i åtte steg. Hvert steg testes på iPhone og committes før neste starter.
 
 1. **Skjelett og PWA:** Filstruktur, ruting, bunnmeny, manifest, service worker, ikoner og feillogg.
    - Ferdig når: appen kan legges på hjemskjermen, åpnes i flymodus og viser tomme skjermer.
@@ -161,9 +162,12 @@ Appen bygges i sju steg. Hvert steg testes på iPhone og committes før neste st
 5. **Historikk og redigering:** Historikk-lista, øktvisning og redigering av fullførte økter.
    - Ferdig når: en endring i en gammel økt slår gjennom i «Forrige» og PR-er.
 6. **Eksport, import og backup:** JSON, CSV, import med erstatt/slå sammen, og backup-banner.
+   - Gjort: JSON-eksport og import med erstatt eller slå sammen. CSV og backup-banner er utsatt.
    - Ferdig når: eksport, sletting av appdata og import gir nøyaktig samme data tilbake.
 7. **Øvelsesdetalj, maler og finpuss:** Graf for e1RM og toppvekt, maler, oppsummering og mørk modus.
    - Ferdig når: appen brukes på en ekte treningsøkt uten at noe må fikses underveis.
+8. **Utseende:** Ikoner i bunnmenyen og JACKO-tittelen på Hjem i Jolly Lodger, sentrert og større.
+   - Ferdig når: utseendet er godkjent på telefonen.
 
 ## Instruks til Claude Code
 

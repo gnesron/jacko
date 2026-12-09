@@ -44,7 +44,7 @@ export async function render(root) {
   const exercisesById = new Map(exercises.map((e) => [e.id, e]));
 
   root.innerHTML = `
-    <h1>JACKO</h1>
+    <h1 class="app-title">JACKO</h1>
     ${active
       ? '<a class="button button-primary" href="#/session">Fortsett økt</a>'
       : '<button type="button" class="button button-primary" id="start">Start tom økt</button>'}

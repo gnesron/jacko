@@ -1,5 +1,6 @@
-import { getAll, get, put } from './db.js';
+import { getAll, get, put, transaction } from './db.js';
 import { SCHEMA_VERSION } from './migrations.js';
+import { validateBackup, planReplace, planMerge, DATA_STORES } from './import.js';
 
 const STORES = ['exercises', 'sessions', 'sets', 'templates', 'meta'];
 
@@ -48,4 +49,38 @@ export async function exportBackup() {
   if (!shared) download(file);
   await put('meta', { key: 'lastBackupAt', value: backup.exportedAt });
   return true;
+}
+
+export async function readBackupFile(file) {
+  let parsed;
+  try {
+    parsed = JSON.parse(await file.text());
+  } catch {
+    throw new Error('Fila er ikke gyldig JSON.');
+  }
+  return { exportedAt: parsed?.exportedAt ?? null, data: validateBackup(parsed) };
+}
+
+async function loadExisting() {
+  const existing = {};
+  for (const store of DATA_STORES) existing[store] = await getAll(store);
+  return existing;
+}
+
+/**
+ * mode 'replace' tømmer alle data og skriver inn fila; 'merge' legger bare til det som er nytt.
+ * Alt skjer i én transaksjon, så en feil underveis etterlater dataene urørt.
+ * Returnerer antall rader som ble skrevet per tabell.
+ */
+export async function importBackup(data, mode) {
+  const plan = mode === 'replace' ? planReplace(data) : planMerge(await loadExisting(), data);
+  await transaction([...DATA_STORES, 'meta'], 'readwrite', (tx) => {
+    if (mode === 'replace') {
+      DATA_STORES.forEach((store) => tx.objectStore(store).clear());
+      const meta = tx.objectStore('meta');
+      plan.meta.forEach((row) => meta.put(row));
+    }
+    DATA_STORES.forEach((store) => plan[store].forEach((record) => tx.objectStore(store).put(record)));
+  });
+  return Object.fromEntries(DATA_STORES.map((store) => [store, plan[store].length]));
 }
