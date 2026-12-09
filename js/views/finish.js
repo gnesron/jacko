@@ -1,6 +1,36 @@
-import { getActiveSession, getSessionSets, finishSession, discardSession } from '../session-store.js';
+import {
+  getActiveSession, getSessionSets, finishSession, discardSession, getSessionsById, getExerciseHistory,
+} from '../session-store.js';
+import { listExercises } from '../exercise-store.js';
 import { summarizeSession } from '../session-summary.js';
+import { sessionPRs } from '../progress.js';
 import { formatDuration, formatNumber } from '../format.js';
+import { escapeHtml } from '../html.js';
+
+function describePR(pr) {
+  switch (pr.kind) {
+    case 'weight': return `Tyngste vekt: ${formatNumber(pr.value)} kg`;
+    case 'e1rm': return `Beste e1RM: ${formatNumber(pr.value, 1)} kg`;
+    case 'repsAtWeight': return `Flest reps på ${formatNumber(pr.weightKg)} kg: ${pr.value}`;
+    case 'reps': return `Flest reps: ${pr.value}`;
+    case 'volume': return `Mest volum: ${formatNumber(pr.value, 1)} kg`;
+    default: return pr.kind;
+  }
+}
+
+async function findSessionPRs(session, sets) {
+  const exercises = new Map((await listExercises({ includeArchived: true })).map((e) => [e.id, e]));
+  const sessionsById = await getSessionsById();
+  const exerciseIds = [...new Set(sets.map((set) => set.exerciseId))];
+  const result = [];
+  for (const exerciseId of exerciseIds) {
+    const exercise = exercises.get(exerciseId);
+    const history = await getExerciseHistory(exerciseId);
+    const prs = sessionPRs(history, sessionsById, session, exercise?.type);
+    if (prs.length) result.push({ name: exercise?.name ?? 'Ukjent øvelse', prs });
+  }
+  return result;
+}
 
 export async function render(root) {
   const session = await getActiveSession();
@@ -8,7 +38,9 @@ export async function render(root) {
     location.replace('#/');
     return;
   }
-  const summary = summarizeSession(session, await getSessionSets(session.id));
+  const sets = await getSessionSets(session.id);
+  const summary = summarizeSession(session, sets);
+  const prsByExercise = await findSessionPRs(session, sets);
 
   root.innerHTML = `
     <div class="page-header">
@@ -21,6 +53,17 @@ export async function render(root) {
       <div class="card stat"><span class="muted">Øvelser</span><strong>${summary.exerciseCount}</strong></div>
       <div class="card stat"><span class="muted">Volum</span><strong>${formatNumber(summary.volumeKg, 1)} kg</strong></div>
     </div>
+    ${prsByExercise.length ? `
+      <h2>Nye PR-er</h2>
+      <div class="card pr-list">
+        ${prsByExercise.map(({ name, prs }) => `
+          <div class="pr-group">
+            <strong>${escapeHtml(name)}</strong>
+            <ul>${prs.map((pr) => `<li>${describePR(pr)}</li>`).join('')}</ul>
+          </div>
+        `).join('')}
+      </div>
+    ` : ''}
     ${summary.uncompletedCount ? `<p class="muted">${summary.uncompletedCount} sett er ikke huket av og blir fjernet.</p>` : ''}
     ${summary.setCount
       ? '<button type="button" class="button button-primary" id="finish">Fullfør økt</button>'

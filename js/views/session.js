@@ -1,22 +1,30 @@
 import {
   getActiveSession, startSession, getSessionSets, addSet, saveSet, deleteSet,
-  removeExerciseFromSession, discardSession,
+  removeExerciseFromSession, discardSession, getSessionsById, getExerciseHistory,
 } from '../session-store.js';
+import {
+  previousSessionSets, matchPrevious, compareSet, isGoodStatus, priorSets, setPRs,
+} from '../progress.js';
 import { listExercises } from '../exercise-store.js';
 import { groupByExercise, setLabels } from '../session-summary.js';
-import { formatDuration, formatInputNumber, parseDecimal, parseReps } from '../format.js';
+import { formatDuration, formatInputNumber, formatNumber, parseDecimal, parseReps } from '../format.js';
 import { escapeHtml } from '../html.js';
 import { enableSwipeToDelete } from '../swipe.js';
 
-function renderSetRow(set, label, exercise) {
+function formatPrevious(previous, isBodyweight) {
+  if (!previous) return '–';
+  return isBodyweight ? `${previous.reps} reps` : `${formatNumber(previous.weightKg)} × ${previous.reps}`;
+}
+
+function renderSetRow(set, label, exercise, previous) {
   const isBodyweight = exercise?.type === 'bodyweight_reps';
   return `
     <div class="swipe" data-set="${set.id}">
       <button type="button" class="swipe-delete" data-action="delete-set" tabindex="-1">Slett</button>
-      <div class="set-row ${set.completedAt ? 'done' : ''} ${set.isWarmup ? 'warmup' : ''}">
+      <div class="set-row ${set.isWarmup ? 'warmup' : ''}">
         <button type="button" class="set-num" data-action="toggle-warmup"
-                aria-label="Sett ${label}, trykk for å veksle oppvarming">${label}</button>
-        <span class="prev muted">–</span>
+                aria-label="Sett ${label}, trykk for å veksle oppvarming">${label}<span class="pr-badge" hidden>PR</span></button>
+        <span class="prev"><span class="trend" aria-hidden="true"></span>${formatPrevious(previous, isBodyweight)}</span>
         ${isBodyweight
           ? '<span class="bw muted">KV</span>'
           : `<input data-field="weightKg" inputmode="decimal" enterkeyhint="next" autocomplete="off"
@@ -30,8 +38,9 @@ function renderSetRow(set, label, exercise) {
   `;
 }
 
-function renderCard(group, exercise) {
+function renderCard(group, exercise, previousSets) {
   const labels = setLabels(group.sets);
+  const matches = matchPrevious(group.sets, previousSets);
   return `
     <section class="card exercise-card" data-exercise="${group.exerciseId}">
       <header class="exercise-card-header">
@@ -41,7 +50,7 @@ function renderCard(group, exercise) {
       <div class="set-row set-head muted" aria-hidden="true">
         <span>Sett</span><span>Forrige</span><span>kg</span><span>Reps</span><span>✓</span>
       </div>
-      ${group.sets.map((set, i) => renderSetRow(set, labels[i], exercise)).join('')}
+      ${group.sets.map((set, i) => renderSetRow(set, labels[i], exercise, matches[i])).join('')}
       <button type="button" class="button add-set" data-action="add-set">+ Sett</button>
     </section>
   `;
@@ -63,6 +72,18 @@ export async function render(root) {
 
   const exercises = new Map((await listExercises({ includeArchived: true })).map((e) => [e.id, e]));
   let sets = await getSessionSets(session.id);
+  const sessionsById = await getSessionsById();
+
+  // Historikk fra andre økter endres ikke mens denne skjermen er åpen, så den hentes én gang per øvelse.
+  const otherHistory = new Map();
+  async function loadHistory() {
+    const ids = [...new Set(sets.map((set) => set.exerciseId))].filter((id) => !otherHistory.has(id));
+    await Promise.all(ids.map(async (id) => {
+      const history = (await getExerciseHistory(id)).filter((set) => set.sessionId !== session.id);
+      otherHistory.set(id, { history, previous: previousSessionSets(history, sessionsById, session) });
+    }));
+  }
+  await loadHistory();
 
   root.innerHTML = `
     <div class="page-header">
@@ -86,12 +107,39 @@ export async function render(root) {
   function renderCards() {
     const groups = groupByExercise(sets);
     cardsEl.innerHTML = groups.length
-      ? groups.map((group) => renderCard(group, exercises.get(group.exerciseId))).join('')
+      ? groups.map((group) => renderCard(group, exercises.get(group.exerciseId), otherHistory.get(group.exerciseId).previous)).join('')
       : '<p class="muted">Legg til en øvelse for å begynne.</p>';
+    updateStatuses();
+  }
+
+  // Oppdaterer farger og merker uten å tegne feltene på nytt, så fokus og tastatur blir stående.
+  function updateStatuses() {
+    for (const group of groupByExercise(sets)) {
+      const type = exercises.get(group.exerciseId)?.type;
+      const { history, previous } = otherHistory.get(group.exerciseId);
+      const allSets = [...history, ...group.sets];
+      const matches = matchPrevious(group.sets, previous);
+
+      group.sets.forEach((set, i) => {
+        const swipeEl = cardsEl.querySelector(`.swipe[data-set="${set.id}"]`);
+        if (!swipeEl) return;
+        const done = Boolean(set.completedAt);
+        const status = done && !set.isWarmup ? compareSet(set, matches[i], type) : 'none';
+        const prs = done ? setPRs(set, priorSets(set, allSets, sessionsById, session), type) : [];
+        const row = swipeEl.querySelector('.set-row');
+        row.classList.toggle('done', done);
+        row.classList.toggle('good', isGoodStatus(status));
+        row.classList.toggle('bad', status === 'worse');
+        row.querySelector('.check').setAttribute('aria-pressed', String(done));
+        row.querySelector('.trend').textContent = { better: '▲', tradeoff_up: '▲', worse: '▼' }[status] ?? '';
+        row.querySelector('.pr-badge').hidden = !prs.length;
+      });
+    }
   }
 
   async function reload() {
     sets = await getSessionSets(session.id);
+    await loadHistory();
     renderCards();
   }
 
@@ -124,8 +172,7 @@ export async function render(root) {
     }
 
     set.completedAt = set.completedAt ? null : new Date().toISOString();
-    row.classList.toggle('done', Boolean(set.completedAt));
-    row.querySelector('.check').setAttribute('aria-pressed', String(Boolean(set.completedAt)));
+    updateStatuses();
     await saveSet(set);
   }
 
@@ -172,6 +219,7 @@ export async function render(root) {
     const swipeEl = input.closest('.swipe');
     const set = findSet(swipeEl.dataset.set);
     readInputs(swipeEl.querySelector('.set-row'), set);
+    updateStatuses();
     saveSet(set);
   });
 

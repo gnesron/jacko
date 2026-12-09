@@ -1,0 +1,162 @@
+// Ren sammenligningslogikk uten DOM og database, slik at den kan testes med node --test.
+
+export const MAX_E1RM_REPS = 12;
+
+// Vekter som 82.5 kan få flyttallsstøy etter regning; sammenlign på gram.
+const round = (value) => Math.round(value * 1000);
+
+export function isWorkingSet(set) {
+  return Boolean(set.completedAt) && !set.isWarmup;
+}
+
+// Epley. Brukes bare for 1–12 reps.
+export function e1rm(weightKg, reps) {
+  if (weightKg == null || !reps || reps > MAX_E1RM_REPS) return null;
+  return weightKg * (1 + reps / 30);
+}
+
+function compareNumbers(a, b) {
+  return Math.sign(round(a) - round(b));
+}
+
+/**
+ * Status for et sett mot samme settnummer i forrige økt:
+ * better, same, tradeoff_up (bytte med høyere e1RM), tradeoff, worse eller none.
+ */
+export function compareSet(current, previous, type = 'weight_reps') {
+  if (!previous || current.reps == null) return 'none';
+
+  if (type === 'bodyweight_reps') {
+    return ['worse', 'same', 'better'][compareNumbers(current.reps, previous.reps) + 1];
+  }
+  if (current.weightKg == null || previous.weightKg == null) return 'none';
+
+  const dw = compareNumbers(current.weightKg, previous.weightKg);
+  const dr = compareNumbers(current.reps, previous.reps);
+  if (dw === 0 && dr === 0) return 'same';
+  if (dw >= 0 && dr >= 0) return 'better';
+  if (dw <= 0 && dr <= 0) return 'worse';
+
+  const now = e1rm(current.weightKg, current.reps);
+  const before = e1rm(previous.weightKg, previous.reps);
+  if (now == null || before == null) return 'tradeoff';
+  return compareNumbers(now, before) > 0 ? 'tradeoff_up' : 'tradeoff';
+}
+
+export function isGoodStatus(status) {
+  return status === 'better' || status === 'tradeoff_up';
+}
+
+const bySetIndex = (a, b) => a.setIndex - b.setIndex;
+
+/**
+ * Arbeidssettene fra den siste fullførte økta før `session` som har minst ett arbeidssett på øvelsen.
+ * historySets er alle sett for øvelsen, sessionsById alle økter.
+ */
+export function previousSessionSets(historySets, sessionsById, session) {
+  const candidates = historySets.filter((set) => {
+    const other = sessionsById.get(set.sessionId);
+    return isWorkingSet(set)
+      && set.sessionId !== session.id
+      && other?.finishedAt
+      && other.startedAt < session.startedAt;
+  });
+  if (!candidates.length) return [];
+
+  const latestSessionId = candidates.reduce((latest, set) => {
+    const a = sessionsById.get(set.sessionId).startedAt;
+    const b = sessionsById.get(latest).startedAt;
+    return a > b ? set.sessionId : latest;
+  }, candidates[0].sessionId);
+
+  return candidates.filter((set) => set.sessionId === latestSessionId).sort(bySetIndex);
+}
+
+/**
+ * For hvert sett i øvelsens sett i én økt: settet med samme arbeidssettnummer i forrige økt, eller null.
+ * Oppvarmingssett får alltid null og teller ikke med i nummereringen.
+ */
+export function matchPrevious(exerciseSets, previousSets) {
+  let working = 0;
+  return exerciseSets.map((set) => (set.isWarmup ? null : previousSets[working++] ?? null));
+}
+
+/** Avhukede arbeidssett som kom før `set`: fra tidligere fullførte økter og tidligere i samme økt. */
+export function priorSets(set, historySets, sessionsById, session) {
+  return historySets.filter((other) => {
+    if (other.id === set.id || !isWorkingSet(other)) return false;
+    if (other.sessionId === session.id) return other.setIndex < set.setIndex;
+    const otherSession = sessionsById.get(other.sessionId);
+    return Boolean(otherSession?.finishedAt) && otherSession.startedAt < session.startedAt;
+  });
+}
+
+const maxOf = (values) => values.reduce((max, value) => (value != null && (max == null || value > max) ? value : max), null);
+
+/**
+ * PR-er for ett sett mot alle tidligere sett. Første gang øvelsen gjøres gir ingen PR.
+ * Returnerer en liste med { kind, value }, der kind er weight, e1rm, repsAtWeight eller reps.
+ */
+export function setPRs(set, prior, type = 'weight_reps') {
+  if (!isWorkingSet(set) || !prior.length || set.reps == null) return [];
+
+  if (type === 'bodyweight_reps') {
+    const best = maxOf(prior.map((p) => p.reps));
+    return best == null || set.reps > best ? [{ kind: 'reps', value: set.reps }] : [];
+  }
+  if (set.weightKg == null) return [];
+
+  const prs = [];
+  const heaviest = maxOf(prior.map((p) => p.weightKg));
+  if (heaviest == null || compareNumbers(set.weightKg, heaviest) > 0) {
+    prs.push({ kind: 'weight', value: set.weightKg });
+  }
+
+  const estimate = e1rm(set.weightKg, set.reps);
+  const bestEstimate = maxOf(prior.map((p) => e1rm(p.weightKg, p.reps)));
+  if (estimate != null && (bestEstimate == null || compareNumbers(estimate, bestEstimate) > 0)) {
+    prs.push({ kind: 'e1rm', value: estimate });
+  }
+
+  const atSameWeight = prior.filter((p) => p.weightKg != null && compareNumbers(p.weightKg, set.weightKg) === 0);
+  if (atSameWeight.length && set.reps > maxOf(atSameWeight.map((p) => p.reps))) {
+    prs.push({ kind: 'repsAtWeight', value: set.reps, weightKg: set.weightKg });
+  }
+  return prs;
+}
+
+export function setVolume(set) {
+  return (set.weightKg ?? 0) * (set.reps ?? 0);
+}
+
+/** Volum-PR for øvelsen i `session` mot alle tidligere fullførte økter. Bare for vektøvelser. */
+export function sessionVolumePR(historySets, sessionsById, session, type = 'weight_reps') {
+  if (type !== 'weight_reps') return null;
+  const volumes = new Map();
+  for (const set of historySets) {
+    if (!isWorkingSet(set)) continue;
+    const other = sessionsById.get(set.sessionId);
+    const counts = set.sessionId === session.id
+      || (other?.finishedAt && other.startedAt < session.startedAt);
+    if (counts) volumes.set(set.sessionId, (volumes.get(set.sessionId) ?? 0) + setVolume(set));
+  }
+  const current = volumes.get(session.id);
+  volumes.delete(session.id);
+  if (!current || !volumes.size) return null;
+  return compareNumbers(current, maxOf([...volumes.values()])) > 0 ? { kind: 'volume', value: current } : null;
+}
+
+/** Beste PR per type for en øvelse i en økt, til oppsummeringen. */
+export function sessionPRs(historySets, sessionsById, session, type = 'weight_reps') {
+  const sessionSets = historySets.filter((set) => set.sessionId === session.id);
+  const best = new Map();
+  for (const set of sessionSets) {
+    const prior = priorSets(set, historySets, sessionsById, session);
+    for (const pr of setPRs(set, prior, type)) {
+      const key = pr.kind === 'repsAtWeight' ? `${pr.kind}:${round(pr.weightKg)}` : pr.kind;
+      if (!best.has(key) || pr.value > best.get(key).value) best.set(key, pr);
+    }
+  }
+  const volume = sessionVolumePR(historySets, sessionsById, session, type);
+  return [...best.values(), ...(volume ? [volume] : [])];
+}

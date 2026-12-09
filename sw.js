@@ -17,6 +17,7 @@ const APP_FILES = [
   'js/exercise-store.js',
   'js/session-store.js',
   'js/session-summary.js',
+  'js/progress.js',
   'js/format.js',
   'js/swipe.js',
   'js/active-strip.js',

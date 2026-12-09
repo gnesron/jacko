@@ -1,4 +1,5 @@
 import { getAll, get, getAllFromIndex, put, transaction } from './db.js';
+import { previousSessionSets } from './progress.js';
 
 // Sett som ikke er huket av lagres med completedAt: null. Null er ikke en gyldig
 // IndexedDB-nøkkel, så de havner aldri i indeksen [exerciseId, completedAt].
@@ -53,18 +54,34 @@ function newSet(sessionId, exerciseId, order, setIndex, from = {}) {
   };
 }
 
-export async function addExerciseToSession(sessionId, exerciseId) {
-  const sets = await getSessionSets(sessionId);
-  const order = sets.reduce((max, set) => Math.max(max, set.order), 0) + 1;
-  const set = newSet(sessionId, exerciseId, order, 1);
-  await put('sets', set);
-  return set;
+export async function getSessionsById() {
+  return new Map((await getAll('sessions')).map((session) => [session.id, session]));
+}
+
+export function getExerciseHistory(exerciseId) {
+  return getAllFromIndex('sets', 'exerciseId', exerciseId);
+}
+
+// Øvelsen får like mange sett som forrige gang, forhåndsutfylt med forrige økts verdier.
+export async function addExerciseToSession(session, exerciseId) {
+  const [sessionSets, history, sessionsById] = await Promise.all([
+    getSessionSets(session.id), getExerciseHistory(exerciseId), getSessionsById(),
+  ]);
+  const order = sessionSets.reduce((max, set) => Math.max(max, set.order), 0) + 1;
+  const previous = previousSessionSets(history, sessionsById, session);
+  const sets = previous.length
+    ? previous.map((prev, i) => newSet(session.id, exerciseId, order, i + 1, prev))
+    : [newSet(session.id, exerciseId, order, 1)];
+  await transaction('sets', 'readwrite', (tx) => {
+    sets.forEach((set) => tx.objectStore('sets').put(set));
+  });
+  return sets;
 }
 
 export async function addExerciseToActiveSession(exerciseId) {
   const session = await getActiveSession();
   if (!session) throw new Error('Ingen aktiv økt.');
-  return addExerciseToSession(session.id, exerciseId);
+  return addExerciseToSession(session, exerciseId);
 }
 
 // Nytt sett kopierer verdiene fra det siste settet på øvelsen.

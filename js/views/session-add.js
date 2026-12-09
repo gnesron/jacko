@@ -37,7 +37,7 @@ export async function render(root) {
     if (!link) return;
     event.preventDefault();
     const exerciseId = decodeURIComponent(link.getAttribute('href').split('/').pop());
-    await addExerciseToSession(session.id, exerciseId);
+    await addExerciseToSession(session, exerciseId);
     location.hash = '#/session';
   });
 }

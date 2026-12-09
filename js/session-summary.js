@@ -1,6 +1,4 @@
-export function isWorkingSet(set) {
-  return Boolean(set.completedAt) && !set.isWarmup;
-}
+import { isWorkingSet, setVolume } from './progress.js';
 
 export function summarizeSession(session, sets, now = new Date()) {
   const working = sets.filter(isWorkingSet);
@@ -9,7 +7,7 @@ export function summarizeSession(session, sets, now = new Date()) {
     durationMs: end - new Date(session.startedAt),
     setCount: working.length,
     exerciseCount: new Set(working.map((set) => set.exerciseId)).size,
-    volumeKg: working.reduce((sum, set) => sum + (set.weightKg ?? 0) * (set.reps ?? 0), 0),
+    volumeKg: working.reduce((sum, set) => sum + setVolume(set), 0),
     uncompletedCount: sets.filter((set) => !set.completedAt).length,
   };
 }
