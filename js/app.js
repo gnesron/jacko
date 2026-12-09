@@ -6,6 +6,7 @@ import * as session from './views/session.js';
 import * as finish from './views/finish.js';
 import * as history from './views/history.js';
 import * as exercises from './views/exercises.js';
+import * as exerciseNew from './views/exercise-new.js';
 import * as exerciseDetail from './views/exercise-detail.js';
 import * as settings from './views/settings.js';
 
@@ -17,24 +18,31 @@ const routes = [
   { pattern: '#/session/finish', view: finish, tab: null },
   { pattern: '#/history', view: history, tab: 'history' },
   { pattern: '#/exercises', view: exercises, tab: 'exercises' },
+  { pattern: '#/exercises/new', view: exerciseNew, tab: 'exercises' },
   { pattern: '#/exercises/:id', view: exerciseDetail, tab: 'exercises' },
   { pattern: '#/settings', view: settings, tab: 'settings' },
 ];
 
 const viewRoot = document.getElementById('view');
+let currentRender = 0;
 
-function showRoute(route, params) {
+// Visningen tegnes i et løst element og settes inn bare hvis brukeren ikke har navigert videre i mellomtiden.
+async function showRoute(route, params) {
+  const renderId = ++currentRender;
   for (const link of document.querySelectorAll('.tabbar a')) {
     if (link.dataset.tab === route.tab) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-  window.scrollTo(0, 0);
+  const container = document.createElement('div');
   try {
-    route.view.render(viewRoot, params);
+    await route.view.render(container, params);
   } catch (error) {
     logError(error);
-    viewRoot.innerHTML = '<h1>Noe gikk galt</h1><p class="muted">Se Innstillinger → Feillogg.</p>';
+    container.innerHTML = '<h1>Noe gikk galt</h1><p class="muted">Se Innstillinger → Feillogg.</p>';
   }
+  if (renderId !== currentRender) return;
+  viewRoot.replaceChildren(container);
+  window.scrollTo(0, 0);
 }
 
 createRouter(routes, showRoute).start();

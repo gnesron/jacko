@@ -126,3 +126,99 @@ button, .button {
 }
 
 button:disabled { opacity: 0.45; cursor: default; }
+
+a.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+input, select {
+  font: inherit;
+  font-size: 17px; /* Under 16px zoomer iOS inn ved fokus. */
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  width: 100%;
+}
+
+select { -webkit-appearance: none; appearance: none; }
+
+.search { margin-bottom: 12px; }
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.list li + li { border-top: 1px solid var(--border); }
+
+.list a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 0 16px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.list a .muted { font-size: 15px; }
+
+.list-create { width: 100%; }
+
+.form { display: flex; flex-direction: column; gap: 16px; }
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.field > span, .field > legend { font-size: 15px; color: var(--muted); padding: 0; margin-bottom: 6px; }
+
+.segmented { display: flex; gap: 8px; }
+
+.segmented label { flex: 1; }
+
+.segmented input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+
+.segmented span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.segmented input:checked + span {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.segmented input:focus-visible + span { outline: 2px solid var(--accent); }
+
+.form-error { color: var(--bad); margin: 0; }

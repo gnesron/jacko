@@ -1,4 +1,5 @@
-// Ruter er en liste med { pattern: '#/exercises/:id', view, tab }.
+// Ruter er en liste med { pattern: '#/exercises/:id', view, tab }. Første treff vinner.
+// Spørreparametre etter ? i hashen slås inn i params.
 export function createRouter(routes, onRoute) {
   const compiled = routes.map((route) => {
     const keys = [];
@@ -9,13 +10,16 @@ export function createRouter(routes, onRoute) {
   });
 
   function resolve() {
-    const path = location.hash.replace(/^#/, '') || '/';
+    const [rawPath, rawQuery = ''] = location.hash.replace(/^#/, '').split('?');
+    const path = rawPath || '/';
+    const query = Object.fromEntries(new URLSearchParams(rawQuery));
     for (const route of compiled) {
       const match = path.match(route.regex);
       if (match) {
-        const params = Object.fromEntries(
-          route.keys.map((key, i) => [key, decodeURIComponent(match[i + 1])]),
-        );
+        const params = {
+          ...query,
+          ...Object.fromEntries(route.keys.map((key, i) => [key, decodeURIComponent(match[i + 1])])),
+        };
         return onRoute(route, params);
       }
     }
