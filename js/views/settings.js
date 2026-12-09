@@ -22,12 +22,10 @@ export async function render(root) {
     <h1>Innstillinger</h1>
     <h2>Backup</h2>
     <div class="card">
-      <p style="margin:0 0 12px">Alle data ligger bare på denne telefonen. Eksporter jevnlig og lagre fila i Filer eller iCloud.</p>
       <button type="button" class="button button-primary" id="export">Eksporter data (JSON)</button>
       <p class="muted" id="last-backup" style="margin:8px 0 0">${formatBackupDate(lastBackupAt)}</p>
     </div>
     <div class="card">
-      <p style="margin:0 0 12px">Hent inn data fra en eksportfil.</p>
       <label class="button wide file-button">
         Importer data
         <input type="file" id="import-file" accept=".json,application/json">
