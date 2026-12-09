@@ -31,6 +31,10 @@
 /* Native oppførsel på iPhone: ingen dobbelttrykk-zoom og ingen gummistrikk-scroll. */
 html, body { touch-action: manipulation; overscroll-behavior: none; }
 
+/* iOS-feil i hjemskjerm-apper med black-translucent: på korte sider havner position: fixed; bottom: 0
+   like mye for høyt som statuslinjen er høy. Siden må minst være skjermhøy medregnet statuslinjen. */
+html { min-height: calc(100% + env(safe-area-inset-top, 0px)); }
+
 /* Under 16px zoomer iOS inn ved fokus. */
 input, select, textarea { font-size: 16px; }
 
@@ -261,6 +265,8 @@ select { -webkit-appearance: none; appearance: none; }
 
 .button-quiet.danger { color: var(--bad); }
 
+.capitalize { display: inline-block; }
+
 .capitalize::first-letter { text-transform: uppercase; }
 
 .session-title { margin-bottom: 0; }
@@ -396,3 +402,11 @@ select { -webkit-appearance: none; appearance: none; }
 .pr-list ul { margin: 4px 0 0; padding-left: 20px; }
 
 .pr-group + .pr-group { margin-top: 12px; }
+
+.history-item {
+  display: block;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.history-exercises { margin-top: 4px; font-size: 15px; }

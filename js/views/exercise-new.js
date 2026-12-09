@@ -1,12 +1,13 @@
 import { createExercise, EXERCISE_TYPES } from '../exercise-store.js';
-import { addExerciseToActiveSession } from '../session-store.js';
+import { getSession, addExerciseToSession } from '../session-store.js';
+import { sessionHref, addExerciseHref } from '../session-links.js';
 import { escapeHtml } from '../html.js';
 import { navigate } from '../router.js';
 
-// Med ?return=session legges den nye øvelsen rett inn i den aktive økta.
-export function render(root, params) {
-  const fromSession = params.return === 'session';
-  const backHref = fromSession ? '#/session/add' : '#/exercises';
+// Med ?addTo=<øktId> legges den nye øvelsen rett inn i den økta.
+export async function render(root, params) {
+  const session = params.addTo ? await getSession(params.addTo) : null;
+  const backHref = session ? addExerciseHref(session) : '#/exercises';
 
   root.innerHTML = `
     <div class="page-header">
@@ -41,9 +42,9 @@ export function render(root, params) {
     submit.disabled = true;
     try {
       const exercise = await createExercise({ name: data.get('name'), type: data.get('type') });
-      if (fromSession) {
-        await addExerciseToActiveSession(exercise.id);
-        navigate('#/session');
+      if (session) {
+        await addExerciseToSession(session, exercise.id);
+        navigate(sessionHref(session));
       } else {
         navigate('#/exercises');
       }

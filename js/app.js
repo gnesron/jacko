@@ -7,6 +7,7 @@ import * as session from './views/session.js';
 import * as sessionAdd from './views/session-add.js';
 import * as finish from './views/finish.js';
 import * as history from './views/history.js';
+import * as historySession from './views/history-session.js';
 import * as exercises from './views/exercises.js';
 import * as exerciseNew from './views/exercise-new.js';
 import * as exerciseDetail from './views/exercise-detail.js';
@@ -31,6 +32,8 @@ const routes = [
   { pattern: '#/session/add', view: sessionAdd, tab: null, sessionScreen: true },
   { pattern: '#/session/finish', view: finish, tab: null, sessionScreen: true },
   { pattern: '#/history', view: history, tab: 'history' },
+  { pattern: '#/history/:id', view: historySession, tab: 'history' },
+  { pattern: '#/history/:id/add', view: sessionAdd, tab: 'history' },
   { pattern: '#/exercises', view: exercises, tab: 'exercises' },
   { pattern: '#/exercises/new', view: exerciseNew, tab: 'exercises' },
   { pattern: '#/exercises/:id', view: exerciseDetail, tab: 'exercises' },

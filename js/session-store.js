@@ -16,6 +16,27 @@ export async function getLastFinishedSession() {
     .sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0] ?? null;
 }
 
+export async function listFinishedSessions() {
+  const sessions = await getAll('sessions');
+  return sessions
+    .filter((session) => session.finishedAt)
+    .sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+}
+
+export function getAllSets() {
+  return getAll('sets');
+}
+
+// Sett som ikke er huket av når man forlater en fullført økt i historikken, forkastes som ved fullføring.
+export async function removeUncompletedSets(session) {
+  const sets = await getSessionSets(session.id);
+  const uncompleted = sets.filter((set) => !set.completedAt);
+  if (!uncompleted.length) return;
+  await transaction('sets', 'readwrite', (tx) => {
+    uncompleted.forEach((set) => tx.objectStore('sets').delete(set.id));
+  });
+}
+
 export function getSession(id) {
   return get('sessions', id);
 }
@@ -76,12 +97,6 @@ export async function addExerciseToSession(session, exerciseId) {
     sets.forEach((set) => tx.objectStore('sets').put(set));
   });
   return sets;
-}
-
-export async function addExerciseToActiveSession(exerciseId) {
-  const session = await getActiveSession();
-  if (!session) throw new Error('Ingen aktiv økt.');
-  return addExerciseToSession(session, exerciseId);
 }
 
 // Nytt sett kopierer verdiene fra det siste settet på øvelsen.
