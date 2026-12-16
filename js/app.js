@@ -5,6 +5,8 @@ import { createActiveStrip } from './active-strip.js';
 import * as home from './views/home.js';
 import * as cardioHome from './views/cardio-home.js';
 import * as cardioExercises from './views/cardio-exercises.js';
+import * as cardioExerciseNew from './views/cardio-exercise-new.js';
+import * as cardioExerciseDetail from './views/cardio-exercise-detail.js';
 import * as session from './views/session.js';
 import * as sessionAdd from './views/session-add.js';
 import * as finish from './views/finish.js';
@@ -34,6 +36,8 @@ const routes = [
   { pattern: '#/', view: home, tab: 'home' },
   { pattern: '#/cardio', view: cardioHome, tab: 'cardio-home' },
   { pattern: '#/cardio/exercises', view: cardioExercises, tab: 'cardio-exercises' },
+  { pattern: '#/cardio/exercises/new', view: cardioExerciseNew, tab: 'cardio-exercises' },
+  { pattern: '#/cardio/exercises/:id', view: cardioExerciseDetail, tab: 'cardio-exercises' },
   { pattern: '#/session', view: session, tab: null, sessionScreen: true },
   { pattern: '#/session/add', view: sessionAdd, tab: null, sessionScreen: true },
   { pattern: '#/session/finish', view: finish, tab: null, sessionScreen: true },

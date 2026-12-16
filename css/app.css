@@ -177,6 +177,8 @@ a.button {
   gap: 12px;
 }
 
+.page-header .button { flex-shrink: 0; white-space: nowrap; }
+
 input, select {
   font-family: inherit;
   color: var(--text);
@@ -227,6 +229,8 @@ select { -webkit-appearance: none; appearance: none; }
   margin: 0;
   padding: 0;
 }
+
+.field[hidden] { display: none; }
 
 .field > span, .field > legend { font-size: 15px; color: var(--muted); padding: 0; margin-bottom: 6px; }
 
