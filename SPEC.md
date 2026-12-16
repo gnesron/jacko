@@ -169,6 +169,76 @@ Appen bygges i åtte steg. Hvert steg testes på iPhone og committes før neste 
 8. **Utseende:** Ikoner i bunnmenyen og JACKO-tittelen på Hjem i Jolly Lodger, sentrert og større.
    - Ferdig når: utseendet er godkjent på telefonen.
 
+## Versjon 2: Kondisjon
+
+Appen får en egen del for kondisjon ved siden av styrke. Første versjon støtter bare løping, både intervaller (for eksempel 4×4 min med 2 min pause) og rolige turer, som er én økt med ett langt drag. Sykkel, ski og svømming kommer senere med samme mønster. Alt lagres fortsatt lokalt, og synk venter.
+
+**Bunnmeny med seks ikoner**, fra venstre:
+
+| Fane | Ikon |
+| --- | --- |
+| Hjem styrke | Hus med en liten muskel nede til høyre |
+| Hjem kondisjon | Hus med en liten sko nede til høyre |
+| Historikk (felles) | Bok |
+| Øvelser styrke | Biceps som strammes |
+| Øvelser kondisjon | Sko |
+| Innstillinger | Tannhjul |
+
+**Kondisjonsøvelser** er øktformater som «4×4 løping» eller «Rolig tur». Hver har aktivitet (løping), antall drag, minutter per drag og minutter pause. Lista på Øvelser kondisjon grupperes etter aktivitet, for eksempel under overskriften «Løping». En rolig tur er en øvelse med 1 drag og 0 min pause.
+
+**Hjem kondisjon** viser kondisjonsøvelsene som kort med «Start», og siste kondisjonsøkt. Det trengs ingen egne maler, siden øvelsen allerede beskriver hele økta.
+
+**Logging av en kondisjonsøkt:**
+
+- Kolonner: Drag · Forrige · km/t · Puls · ✓
+- Drag-lengden og pausen står over radene, for eksempel «4 min drag · 2 min pause».
+- Antall drag forhåndsutfylles fra øvelsen. «+ Drag» legger til ett, og sveip til venstre sletter ett.
+- Fart og puls forhåndsutfylles fra forrige gang, som for styrke.
+- Fart skrives inn i km/t. Appen viser både fart og tempo, for eksempel «13,3 km/t · 4:30/km».
+- Puls er snittpulsen for hele draget, slik klokka viser den.
+- Fullfør viser varighet, distanse i drag, snittfart og snittpuls, og eventuelle nye PR-er.
+
+**Progresjon:** Hovedtallet er «fart ved 170», estimert fart ved en fast referansepuls. Det tilsvarer e1RM for styrke. Hvilepuls og referansepuls (standard 170) settes i Innstillinger.
+
+```latex
+v_{170} = v \cdot \frac{170 - HR_{hvile}}{HR_{snitt} - HR_{hvile}}
+```
+
+- **Status per drag** sammenlignes med samme drag forrige gang: høyere fart ved 170 er bedre (grønn), lik er nøytral og lavere er dårligere (oransje). Mangler puls, brukes farten alene.
+- **PR-er:** beste fart ved 170, raskeste drag og lengste distanse i én økt.
+- **Graf på øvelsessiden:** beste og snitt «fart ved 170» per økt på venstre akse og distanse i drag på høyre akse. Det er samme graf med to akser som for styrke.
+- Distansen i et drag regnes ut som fart × varighet og lagres ikke.
+
+**Datamodell v2 (schemaVersion 2):**
+
+| Store | Endring |
+| --- | --- |
+| `exercises` | Nytt felt `category` (`strength` eller `cardio`). Kondisjonsøvelser har `type: 'run'`, `activity: 'running'`, `intervals`, `workMinutes` og `restMinutes`. |
+| `sessions` | Nytt felt `category` (`strength` eller `cardio`). |
+| `sets` | Kondisjonsdrag bruker `speedKmh`, `avgHr` og `durationSec`. `weightKg` og `reps` er `null`. |
+| `meta` | Nye nøkler `restingHr` og `referenceHr`. |
+
+- Migreringen setter `category: 'strength'` på alle eksisterende øvelser og økter. Ingen data slettes.
+- Import godtar både v1- og v2-filer. En v1-fil oppgraderes på samme måte som databasen før den importeres.
+- Det kan fortsatt bare være én aktiv økt om gangen, uansett kategori.
+
+### Faser for versjon 2
+
+Hver fase testes på iPhone og committes før neste starter, med meldinger på formen `fase 2: bunnmeny med seks faner`.
+
+1. **Datamodell v2:** Migrering til schemaVersion 2, import av både v1- og v2-filer, og tester for begge.
+   - Ferdig når: alle eksisterende data er urørt etter oppdatering på telefonen, og en v1-backup kan importeres.
+2. **Bunnmeny og navigasjon:** Seks ikoner, ruter for Hjem kondisjon og Øvelser kondisjon, og tomme skjermer. Hjem og Øvelser for styrke viser bare styrke.
+   - Ferdig når: ikonene er godkjent på telefonen og alle seks fanene virker.
+3. **Kondisjonsøvelser:** Lista gruppert etter aktivitet, «Ny øvelse» med navn, antall drag, minutter drag og minutter pause, og sletting eller arkivering som for styrke.
+   - Ferdig når: «4×4 løping» og «Rolig tur» kan lages og overlever at appen lukkes.
+4. **Logge en kondisjonsøkt:** Start fra Hjem kondisjon, rader per drag, + Drag, sveip for å slette, forhåndsutfylling, aktiv-stripen og Fullfør med distanse og snitt.
+   - Ferdig når: en 4×4-økt kan logges på under ett minutt etter at den er løpt.
+5. **Progresjon og graf:** «Fart ved 170» i `progress.js` med tester, statusfarger, PR-er, grafen på øvelsessiden og hvilepuls og referansepuls i Innstillinger.
+   - Ferdig når: to økter på rad viser riktig status, og grafen viser alle tre linjene.
+6. **Felles historikk:** Begge kategorier i samme liste, med muskel- eller sko-ikon per økt, og redigering av gamle kondisjonsøkter.
+   - Ferdig når: en endring i en gammel kondisjonsøkt slår gjennom i «Forrige», PR-er og graf.
+
 ## Instruks til Claude Code
 
 Legg denne specen i repoet som `SPEC.md` (eksporter dokumentet som Markdown), og lag en `CLAUDE.md` med reglene under.
