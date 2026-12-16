@@ -184,7 +184,7 @@ Appen får en egen del for kondisjon ved siden av styrke. Første versjon støtt
 | Øvelser kondisjon | Sko |
 | Innstillinger | Tannhjul |
 
-**Kondisjonsøvelser** er øktformater som «4×4 løping» eller «Rolig tur». Hver har aktivitet (løping), antall drag, minutter per drag og minutter pause. Lista på Øvelser kondisjon grupperes etter aktivitet, for eksempel under overskriften «Løping». En rolig tur er en øvelse med 1 drag og 0 min pause.
+**Kondisjonsøvelser** er øktformater som «4×4 løping» eller «Rolig tur». Hver har aktivitet (løping), minutter per drag og minutter pause. Antall drag hører til økta og velges under logging, slik som antall sett for styrke. Lista på Øvelser kondisjon grupperes etter aktivitet, for eksempel under overskriften «Løping». En rolig tur er en øvelse med ett langt drag og 0 min pause.
 
 **Hjem kondisjon** viser kondisjonsøvelsene som kort med «Start», og siste kondisjonsøkt. Det trengs ingen egne maler, siden øvelsen allerede beskriver hele økta.
 
@@ -192,7 +192,7 @@ Appen får en egen del for kondisjon ved siden av styrke. Første versjon støtt
 
 - Kolonner: Drag · Forrige · km/t · Puls · ✓
 - Drag-lengden og pausen står over radene, for eksempel «4 min drag · 2 min pause».
-- Antall drag forhåndsutfylles fra øvelsen. «+ Drag» legger til ett, og sveip til venstre sletter ett.
+- Antall drag forhåndsutfylles med like mange som forrige gang øvelsen ble gjort, og første gang med ett. «+ Drag» legger til ett, og sveip til venstre sletter ett.
 - Fart og puls forhåndsutfylles fra forrige gang, som for styrke.
 - Fart skrives inn i km/t. Appen viser både fart og tempo, for eksempel «13,3 km/t · 4:30/km».
 - Puls er snittpulsen for hele draget, slik klokka viser den.
@@ -213,7 +213,7 @@ v_{170} = v \cdot \frac{170 - HR_{hvile}}{HR_{snitt} - HR_{hvile}}
 
 | Store | Endring |
 | --- | --- |
-| `exercises` | Nytt felt `category` (`strength` eller `cardio`). Kondisjonsøvelser har `type: 'run'`, `activity: 'running'`, `intervals`, `workMinutes` og `restMinutes`. |
+| `exercises` | Nytt felt `category` (`strength` eller `cardio`). Kondisjonsøvelser har `type: 'run'`, `activity: 'running'`, `workMinutes` og `restMinutes`. Antall drag lagres ikke på øvelsen. Øvelser laget før denne endringen kan ha et `intervals`-felt, som overses. |
 | `sessions` | Nytt felt `category` (`strength` eller `cardio`). |
 | `sets` | Kondisjonsdrag bruker `speedKmh`, `avgHr` og `durationSec`. `weightKg` og `reps` er `null`. |
 | `meta` | Nye nøkler `restingHr` og `referenceHr`. |
@@ -230,7 +230,7 @@ Hver fase testes på iPhone og committes før neste starter, med meldinger på f
    - Ferdig når: alle eksisterende data er urørt etter oppdatering på telefonen, og en v1-backup kan importeres.
 2. **Bunnmeny og navigasjon:** Seks ikoner, ruter for Hjem kondisjon og Øvelser kondisjon, og tomme skjermer. Hjem og Øvelser for styrke viser bare styrke.
    - Ferdig når: ikonene er godkjent på telefonen og alle seks fanene virker.
-3. **Kondisjonsøvelser:** Lista gruppert etter aktivitet, «Ny øvelse» med navn, antall drag, minutter drag og minutter pause, og sletting eller arkivering som for styrke.
+3. **Kondisjonsøvelser:** Lista gruppert etter aktivitet, «Ny øvelse» med navn, minutter drag og minutter pause, og sletting eller arkivering som for styrke.
    - Ferdig når: «4×4 løping» og «Rolig tur» kan lages og overlever at appen lukkes.
 4. **Logge en kondisjonsøkt:** Start fra Hjem kondisjon, rader per drag, + Drag, sveip for å slette, forhåndsutfylling, aktiv-stripen og Fullfør med distanse og snitt.
    - Ferdig når: en 4×4-økt kan logges på under ett minutt etter at den er løpt.
