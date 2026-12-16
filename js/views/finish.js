@@ -8,6 +8,7 @@ import { sessionPRs } from '../progress.js';
 import { formatDuration, formatNumber } from '../format.js';
 import { escapeHtml } from '../html.js';
 import { navigate } from '../router.js';
+import { renderCardioFinish } from './cardio-finish.js';
 
 function describePR(pr) {
   switch (pr.kind) {
@@ -38,6 +39,10 @@ export async function render(root) {
   const session = await getActiveSession();
   if (!session) {
     navigate('#/');
+    return;
+  }
+  if (session.category === 'cardio') {
+    await renderCardioFinish(root, session);
     return;
   }
   const sets = await getSessionSets(session.id);

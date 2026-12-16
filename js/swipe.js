@@ -22,7 +22,8 @@ export function enableSwipeToDelete(container) {
 
   function onPointerDown(event) {
     const row = event.target.closest('.swipe .set-row');
-    if (!row || event.button > 0) return;
+    // .no-swipe brukes for rader som ikke kan slettes, som det siste draget i en kondisjonsøkt.
+    if (!row || row.closest('.no-swipe') || event.button > 0) return;
     if (openRow && openRow !== row) close(openRow);
     drag = {
       row,

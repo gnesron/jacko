@@ -1,5 +1,6 @@
 import { getSession, discardSession, removeUncompletedSets } from '../session-store.js';
 import { mountSessionEditor } from '../session-editor.js';
+import { mountCardioEditor } from '../cardio-editor.js';
 import { sessionHref, addExerciseHref } from '../session-links.js';
 import { formatDate, formatDuration } from '../format.js';
 import { escapeHtml } from '../html.js';
@@ -22,11 +23,12 @@ export async function render(root, params) {
     <p class="muted"><span class="capitalize">${formatDate(session.startedAt)}</span> kl. ${time}
       · ${formatDuration(new Date(session.finishedAt) - new Date(session.startedAt))}</p>
     <div class="cards"></div>
-    <a class="button wide" href="${addExerciseHref(session)}">+ Øvelse</a>
+    ${session.category === 'cardio' ? '' : `<a class="button wide" href="${addExerciseHref(session)}">+ Øvelse</a>`}
     <button type="button" class="button-quiet danger wide" id="delete-session">Slett økt</button>
   `;
 
-  const cleanupEditor = await mountSessionEditor(root.querySelector('.cards'), session);
+  const mount = session.category === 'cardio' ? mountCardioEditor : mountSessionEditor;
+  const cleanupEditor = await mount(root.querySelector('.cards'), session);
 
   root.querySelector('#delete-session').addEventListener('click', async () => {
     if (!confirm('Slette hele økta? Alle sett i den blir slettet, og det kan ikke angres.')) return;

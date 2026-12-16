@@ -102,6 +102,59 @@ export async function addExerciseToSession(session, exerciseId, plannedSets = nu
   return sets;
 }
 
+function newDrag(sessionId, exerciseId, setIndex, from) {
+  return {
+    id: crypto.randomUUID(),
+    sessionId,
+    exerciseId,
+    order: 1,
+    setIndex,
+    weightKg: null,
+    reps: null,
+    speedKmh: from.speedKmh ?? null,
+    avgHr: from.avgHr ?? null,
+    durationSec: from.durationSec ?? null,
+    isWarmup: false,
+    completedAt: null,
+  };
+}
+
+/**
+ * En kondisjonsøkt får like mange drag som forrige gang øvelsen ble gjort (første gang ett),
+ * forhåndsutfylt med fart og puls derfra. Dragtiden kommer alltid fra øvelsen.
+ */
+export async function startCardioSession(exercise) {
+  if (await getActiveSession()) throw new Error('En økt pågår allerede.');
+  const session = {
+    id: crypto.randomUUID(),
+    templateId: null,
+    category: 'cardio',
+    name: exercise.name,
+    startedAt: new Date().toISOString(),
+    finishedAt: null,
+    notes: null,
+  };
+  const [history, sessionsById] = await Promise.all([getExerciseHistory(exercise.id), getSessionsById()]);
+  const previous = previousSessionSets(history, sessionsById, session);
+  const durationSec = Math.round(exercise.workMinutes * 60);
+  const drags = Array.from({ length: Math.max(previous.length, 1) }, (_, i) => (
+    newDrag(session.id, exercise.id, i + 1, { ...(previous[i] ?? previous[previous.length - 1]), durationSec })
+  ));
+  await transaction(['sessions', 'sets'], 'readwrite', (tx) => {
+    tx.objectStore('sessions').put(session);
+    drags.forEach((drag) => tx.objectStore('sets').put(drag));
+  });
+  return session;
+}
+
+// Nytt drag kopierer fart, puls og varighet fra det siste draget.
+export async function addDrag(drags) {
+  const last = drags[drags.length - 1];
+  const drag = newDrag(last.sessionId, last.exerciseId, last.setIndex + 1, last);
+  await put('sets', drag);
+  return drag;
+}
+
 // Nytt sett kopierer verdiene fra det siste settet på øvelsen.
 export async function addSet(exerciseSets) {
   const last = exerciseSets[exerciseSets.length - 1];

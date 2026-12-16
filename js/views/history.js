@@ -1,6 +1,7 @@
 import { listFinishedSessions, getAllSets } from '../session-store.js';
 import { listExercises } from '../exercise-store.js';
 import { summarizeSession, groupByExercise } from '../session-summary.js';
+import { summarizeCardio, describeCardioSummary } from '../cardio-summary.js';
 import { isWorkingSet } from '../progress.js';
 import { formatDate, formatDuration, formatNumber } from '../format.js';
 import { escapeHtml } from '../html.js';
@@ -32,14 +33,18 @@ export async function render(root) {
       parts.push(`<h2 class="capitalize">${month}</h2>`);
     }
     const sets = (setsBySession.get(session.id) ?? []).sort((a, b) => a.order - b.order || a.setIndex - b.setIndex);
+    const isCardio = session.category === 'cardio';
     const summary = summarizeSession(session, sets);
+    const line = isCardio
+      ? describeCardioSummary(summarizeCardio(session, sets))
+      : `${summary.setCount} sett · ${formatNumber(summary.volumeKg, 1)} kg`;
     const names = groupByExercise(sets.filter(isWorkingSet))
       .map((group) => exerciseNames.get(group.exerciseId) ?? 'Ukjent øvelse');
     parts.push(`
       <a class="card history-item" href="#/history/${encodeURIComponent(session.id)}">
         <div><strong>${escapeHtml(session.name)}</strong> · <span class="capitalize">${formatDate(session.startedAt)}</span></div>
-        <div class="muted">${formatDuration(summary.durationMs)} · ${summary.setCount} sett · ${formatNumber(summary.volumeKg, 1)} kg</div>
-        ${names.length ? `<div class="history-exercises">${names.map(escapeHtml).join(', ')}</div>` : ''}
+        <div class="muted">${formatDuration(summary.durationMs)} · ${line}</div>
+        ${names.length && !isCardio ? `<div class="history-exercises">${names.map(escapeHtml).join(', ')}</div>` : ''}
       </a>
     `);
   }

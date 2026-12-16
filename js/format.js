@@ -31,3 +31,18 @@ export function parseReps(text) {
 export function formatDate(iso) {
   return new Intl.DateTimeFormat('nb-NO', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(iso));
 }
+
+/** Tempo i minutter per km fra fart i km/t, for eksempel 13,3 → «4:31/km». */
+export function formatPace(speedKmh) {
+  if (!speedKmh) return '–';
+  const seconds = Math.round(3600 / speedKmh);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}/km`;
+}
+
+export function formatSpeed(speedKmh) {
+  return `${formatNumber(speedKmh, 1)} km/t`;
+}
+
+export function formatDistance(km) {
+  return `${formatNumber(km, 2)} km`;
+}
