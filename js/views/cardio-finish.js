@@ -1,6 +1,6 @@
 import { getSessionSets, finishSession, discardSession } from '../session-store.js';
 import { summarizeCardio } from '../cardio-summary.js';
-import { formatDuration, formatDistance, formatNumber, formatPace, formatSpeed } from '../format.js';
+import { formatDistance, formatNumber, formatPace, formatSpeed } from '../format.js';
 import { navigate } from '../router.js';
 
 const stat = (label, value, detail = '') => `
@@ -18,7 +18,6 @@ export async function renderCardioFinish(root, session) {
       <a class="button" href="#/session">Tilbake</a>
     </div>
     <div class="stats">
-      ${stat('Varighet', formatDuration(summary.durationMs))}
       ${stat('Drag', summary.dragCount)}
       ${stat('Distanse i drag', formatDistance(summary.distanceKm))}
       ${stat('Snittfart', summary.avgSpeedKmh ? formatSpeed(summary.avgSpeedKmh) : '–',

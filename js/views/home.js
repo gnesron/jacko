@@ -2,7 +2,7 @@ import { getActiveSession, getLastFinishedSession, getSessionSets, startSession 
 import { listTemplates, startSessionFromTemplate, createEmptyTemplate } from '../template-store.js';
 import { listExercises } from '../exercise-store.js';
 import { summarizeSession } from '../session-summary.js';
-import { formatDate, formatDuration, formatNumber } from '../format.js';
+import { formatDate, formatNumber } from '../format.js';
 import { escapeHtml } from '../html.js';
 import { navigate } from '../router.js';
 
@@ -13,9 +13,7 @@ async function renderLastSession() {
   return `
     <a class="card history-item" href="#/history/${encodeURIComponent(last.id)}">
       <div><strong>${escapeHtml(last.name)}</strong> · <span class="capitalize">${formatDate(last.startedAt)}</span></div>
-      <div class="muted">
-        ${formatDuration(summary.durationMs)} · ${summary.setCount} sett · ${formatNumber(summary.volumeKg, 1)} kg
-      </div>
+      <div class="muted">${summary.setCount} sett · ${formatNumber(summary.volumeKg, 1)} kg</div>
     </a>
   `;
 }

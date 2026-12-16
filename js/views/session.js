@@ -1,7 +1,6 @@
 import { getActiveSession, startSession, discardSession } from '../session-store.js';
 import { mountSessionEditor } from '../session-editor.js';
 import { mountCardioEditor } from '../cardio-editor.js';
-import { formatDuration } from '../format.js';
 import { escapeHtml } from '../html.js';
 import { navigate } from '../router.js';
 
@@ -22,10 +21,7 @@ export async function render(root) {
   const isCardio = session.category === 'cardio';
   root.innerHTML = `
     <div class="page-header">
-      <div>
-        <h1 class="session-title">${escapeHtml(session.name)}</h1>
-        <div class="muted elapsed"></div>
-      </div>
+      <h1 class="session-title">${escapeHtml(session.name)}</h1>
       <a class="button button-accent" href="#/session/finish">Fullfør</a>
     </div>
     <div class="cards"></div>
@@ -42,13 +38,5 @@ export async function render(root) {
     navigate(isCardio ? '#/cardio' : '#/');
   });
 
-  const elapsedEl = root.querySelector('.elapsed');
-  const tick = () => { elapsedEl.textContent = formatDuration(Date.now() - new Date(session.startedAt)); };
-  tick();
-  const timer = setInterval(tick, 1000);
-
-  return () => {
-    clearInterval(timer);
-    cleanupEditor();
-  };
+  return cleanupEditor;
 }

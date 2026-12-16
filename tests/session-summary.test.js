@@ -14,16 +14,10 @@ test('oppsummering teller bare avhukede arbeidssett', () => {
     set({ exerciseId: 'b', weightKg: null, reps: 12 }),
     set({ completedAt: null }),
   ]);
-  assert.equal(summary.durationMs, 60 * 60 * 1000);
   assert.equal(summary.setCount, 3);
   assert.equal(summary.exerciseCount, 2);
   assert.equal(summary.volumeKg, 100 * 5 + 80 * 8);
   assert.equal(summary.uncompletedCount, 1);
-});
-
-test('pågående økt måles mot nå', () => {
-  const summary = summarizeSession({ startedAt: '2026-12-09T18:00:00.000Z' }, [], new Date('2026-12-09T18:01:30.000Z'));
-  assert.equal(summary.durationMs, 90 * 1000);
 });
 
 test('oppvarmingssett får «O» og hoppes over i nummereringen', () => {

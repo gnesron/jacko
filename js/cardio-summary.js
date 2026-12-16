@@ -12,15 +12,13 @@ export function dragDistanceKm(set) {
  * Snittfart er total distanse delt på total dragtid, så lange drag teller mer.
  * Snittpuls vektes også med dragtid, og bare drag med puls tas med.
  */
-export function summarizeCardio(session, sets, now = new Date()) {
+export function summarizeCardio(session, sets) {
   const drags = sets.filter(isWorkingSet);
-  const end = session.finishedAt ? new Date(session.finishedAt) : now;
   const seconds = drags.reduce((sum, set) => sum + (set.durationSec ?? 0), 0);
   const distanceKm = drags.reduce((sum, set) => sum + dragDistanceKm(set), 0);
   const withHr = drags.filter((set) => set.avgHr && set.durationSec);
   const hrSeconds = withHr.reduce((sum, set) => sum + set.durationSec, 0);
   return {
-    durationMs: end - new Date(session.startedAt),
     dragCount: drags.length,
     distanceKm,
     avgSpeedKmh: seconds ? distanceKm / (seconds / 3600) : null,

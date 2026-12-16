@@ -1,10 +1,8 @@
 import { isWorkingSet, setVolume } from './progress.js';
 
-export function summarizeSession(session, sets, now = new Date()) {
+export function summarizeSession(session, sets) {
   const working = sets.filter(isWorkingSet);
-  const end = session.finishedAt ? new Date(session.finishedAt) : now;
   return {
-    durationMs: end - new Date(session.startedAt),
     setCount: working.length,
     exerciseCount: new Set(working.map((set) => set.exerciseId)).size,
     volumeKg: working.reduce((sum, set) => sum + setVolume(set), 0),

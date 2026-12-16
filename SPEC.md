@@ -70,17 +70,17 @@ Fem object stores i IndexedDB-databasen `treningslogg`. Alle id-er er UUID-er fr
 
 ## Skjermer og brukerflyt
 
-Appen har seks skjermer og en fast bunnmeny med ikoner i stedet for tekst: Hjem (hus), Historikk (bok), Øvelser (biceps som strammes) og Innstillinger (tannhjul). Aktiv fane er blå, de andre grå. Under en aktiv økt viser bunnmenyen en stripe med tid og «Fortsett økt».
+Appen har seks skjermer og en fast bunnmeny med ikoner i stedet for tekst: Hjem (hus), Historikk (bok), Øvelser (biceps som strammes) og Innstillinger (tannhjul). Aktiv fane er blå, de andre grå. Under en aktiv økt viser bunnmenyen en stripe med «Økt pågår» og «Fortsett økt». Appen måler ikke hvor lenge en økt varer, siden økter ofte logges i etterkant.
 
 1. **Hjem:** Stor knapp «Start tom økt», under den malene som kort. Dato og sammendrag for siste økt.
-2. **Aktiv økt:** Tittel, varighet og øvelsene i rekkefølge. Hver øvelse er et kort med en rad per sett:
+2. **Aktiv økt:** Tittel og øvelsene i rekkefølge. Hver øvelse er et kort med en rad per sett:
    - Kolonner: Sett · Forrige · kg · Reps · ✓
    - «Forrige» viser for eksempel `80 × 8` fra samme settnummer sist øvelsen ble gjort, i grått.
    - kg og reps er forhåndsutfylt med forrige verdi, så et uendret sett krever bare ett trykk på ✓.
    - «+ Sett» kopierer verdiene fra settet over. Sveip til venstre sletter et sett.
    - «+ Øvelse» åpner søk i øvelseslista.
    - Hvileklokke starter automatisk når et sett hukes av (standard 120 s, kan endres).
-3. **Fullfør:** Oppsummering med varighet, totalt volum (kg × reps), antall sett og nye PR-er. Valg om å lagre økta som mal.
+3. **Fullfør:** Oppsummering med totalt volum (kg × reps), antall sett og nye PR-er. Valg om å lagre økta som mal.
 4. **Historikk:** Liste over økter, nyeste først. Trykk åpner økta med alle sett og kan redigeres.
 5. **Øvelsesdetalj:** Graf over beste e1RM og toppvekt over tid, PR-liste og alle tidligere sett for øvelsen.
 6. **Innstillinger:** eksport og import av data, appversjon og feillogg.
@@ -196,7 +196,7 @@ Appen får en egen del for kondisjon ved siden av styrke. Første versjon støtt
 - Fart og puls forhåndsutfylles fra forrige gang, som for styrke.
 - Fart skrives inn i km/t. Appen viser både fart og tempo, for eksempel «13,3 km/t · 4:30/km».
 - Puls er snittpulsen for hele draget, slik klokka viser den.
-- Fullfør viser varighet, distanse i drag, snittfart og snittpuls, og eventuelle nye PR-er.
+- Fullfør viser antall drag, distanse i drag, snittfart og snittpuls, og eventuelle nye PR-er.
 
 **Progresjon:** Hovedtallet er «fart ved 170», estimert fart ved en fast referansepuls. Det tilsvarer e1RM for styrke. Hvilepuls og referansepuls (standard 170) settes i Innstillinger.
 

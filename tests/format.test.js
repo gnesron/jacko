@@ -1,12 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatDuration, formatInputNumber, parseDecimal, parseReps } from '../js/format.js';
-
-test('varighet vises som m:ss eller t:mm:ss', () => {
-  assert.equal(formatDuration(0), '0:00');
-  assert.equal(formatDuration(65 * 1000), '1:05');
-  assert.equal(formatDuration((3600 + 2 * 60 + 3) * 1000), '1:02:03');
-});
+import { formatInputNumber, parseDecimal, parseReps } from '../js/format.js';
 
 test('kg godtar både komma og punktum', () => {
   assert.equal(parseDecimal('82,5'), 82.5);

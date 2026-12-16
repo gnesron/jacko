@@ -16,7 +16,6 @@ test('distanse er fart × varighet', () => {
 test('snitt vektes med dragtid, og drag uten puls teller ikke i snittpuls', () => {
   const summary = summarizeCardio(session, [drag(12, 160, 600), drag(15, null, 240), drag(18, 180, 200)]);
   assert.equal(summary.dragCount, 3);
-  assert.equal(summary.durationMs, 30 * 60 * 1000);
   assert.ok(Math.abs(summary.distanceKm - 4) < 1e-9);
   assert.ok(Math.abs(summary.avgSpeedKmh - 4 / (1040 / 3600)) < 1e-9);
   assert.equal(summary.avgHr, (160 * 600 + 180 * 200) / 800);

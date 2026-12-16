@@ -5,7 +5,7 @@ import { listExercises } from '../exercise-store.js';
 import { getTemplate, createTemplateFromSession, updateTemplateFromSession } from '../template-store.js';
 import { summarizeSession } from '../session-summary.js';
 import { sessionPRs } from '../progress.js';
-import { formatDuration, formatNumber } from '../format.js';
+import { formatNumber } from '../format.js';
 import { escapeHtml } from '../html.js';
 import { navigate } from '../router.js';
 import { renderCardioFinish } from './cardio-finish.js';
@@ -56,7 +56,6 @@ export async function render(root) {
       <a class="button" href="#/session">Tilbake</a>
     </div>
     <div class="stats">
-      <div class="card stat"><span class="muted">Varighet</span><strong>${formatDuration(summary.durationMs)}</strong></div>
       <div class="card stat"><span class="muted">Sett</span><strong>${summary.setCount}</strong></div>
       <div class="card stat"><span class="muted">Øvelser</span><strong>${summary.exerciseCount}</strong></div>
       <div class="card stat"><span class="muted">Volum</span><strong>${formatNumber(summary.volumeKg, 1)} kg</strong></div>

@@ -1,12 +1,3 @@
-export function formatDuration(ms) {
-  const totalSeconds = Math.max(0, Math.floor(ms / 1000));
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-  const pad = (n) => String(n).padStart(2, '0');
-  return hours ? `${hours}:${pad(minutes)}:${pad(seconds)}` : `${minutes}:${pad(seconds)}`;
-}
-
 export function formatNumber(value, maxDecimals = 2) {
   return new Intl.NumberFormat('nb-NO', { maximumFractionDigits: maxDecimals }).format(value);
 }

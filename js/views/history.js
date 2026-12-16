@@ -3,7 +3,7 @@ import { listExercises } from '../exercise-store.js';
 import { summarizeSession, groupByExercise } from '../session-summary.js';
 import { summarizeCardio, describeCardioSummary } from '../cardio-summary.js';
 import { isWorkingSet } from '../progress.js';
-import { formatDate, formatDuration, formatNumber } from '../format.js';
+import { formatDate, formatNumber } from '../format.js';
 import { escapeHtml } from '../html.js';
 
 const monthFormat = new Intl.DateTimeFormat('nb-NO', { month: 'long', year: 'numeric' });
@@ -43,7 +43,7 @@ export async function render(root) {
     parts.push(`
       <a class="card history-item" href="#/history/${encodeURIComponent(session.id)}">
         <div><strong>${escapeHtml(session.name)}</strong> · <span class="capitalize">${formatDate(session.startedAt)}</span></div>
-        <div class="muted">${formatDuration(summary.durationMs)} · ${line}</div>
+        <div class="muted">${line}</div>
         ${names.length && !isCardio ? `<div class="history-exercises">${names.map(escapeHtml).join(', ')}</div>` : ''}
       </a>
     `);

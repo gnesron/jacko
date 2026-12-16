@@ -284,8 +284,6 @@ select { -webkit-appearance: none; appearance: none; }
 
 .session-title { margin-bottom: 0; }
 
-.elapsed { font-variant-numeric: tabular-nums; }
-
 /* Øktkort */
 .exercise-card { padding: 12px 12px 8px; overflow: hidden; }
 
