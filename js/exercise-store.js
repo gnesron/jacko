@@ -43,6 +43,7 @@ export async function createExercise({ name, type }) {
     id: crypto.randomUUID(),
     name: cleanName,
     type,
+    category: 'strength',
     muscleGroup: null,
     archived: false,
     createdAt: new Date().toISOString(),

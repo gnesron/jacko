@@ -1,8 +1,9 @@
 // Ren logikk for import av en eksportfil: validering og hva som skal skrives. Ingen DOM eller database.
 import { SCHEMA_VERSION } from './migrations.js';
+import { upgradeData, CATEGORIES } from './upgrade.js';
 
 export const DATA_STORES = ['exercises', 'sessions', 'sets', 'templates'];
-const EXERCISE_TYPES = ['weight_reps', 'bodyweight_reps', 'time'];
+const EXERCISE_TYPES = ['weight_reps', 'bodyweight_reps', 'time', 'run'];
 
 export class ImportError extends Error {}
 
@@ -10,7 +11,10 @@ function check(condition, message) {
   if (!condition) throw new ImportError(message);
 }
 
-/** Kaster ImportError med en forklaring hvis fila ikke er en gyldig JACKO-eksport. Returnerer data. */
+/**
+ * Kaster ImportError med en forklaring hvis fila ikke er en gyldig JACKO-eksport.
+ * Returnerer data løftet til appens schemaVersion, slik databasemigreringen ville gjort.
+ */
 export function validateBackup(backup) {
   check(backup && typeof backup === 'object', 'Fila er ikke en JACKO-backup.');
   check(backup.app === 'jacko', 'Fila er ikke en JACKO-backup.');
@@ -21,19 +25,23 @@ export function validateBackup(backup) {
   for (const store of [...DATA_STORES, 'meta']) {
     check(Array.isArray(backup.data[store] ?? []), `«${store}» i fila er ikke en liste.`);
   }
-  const data = Object.fromEntries([...DATA_STORES, 'meta'].map((store) => [store, backup.data[store] ?? []]));
+  const raw = Object.fromEntries([...DATA_STORES, 'meta'].map((store) => [store, backup.data[store] ?? []]));
 
   for (const store of DATA_STORES) {
-    for (const record of data[store]) {
+    for (const record of raw[store]) {
       check(record && typeof record.id === 'string' && record.id, `En rad i «${store}» mangler id.`);
     }
   }
+  const data = upgradeData(raw, backup.schemaVersion, SCHEMA_VERSION);
+
   for (const exercise of data.exercises) {
     check(typeof exercise.name === 'string' && exercise.name.trim(), 'En øvelse mangler navn.');
     check(EXERCISE_TYPES.includes(exercise.type), `Ukjent øvelsestype: ${exercise.type}`);
+    check(CATEGORIES.includes(exercise.category), `Ukjent kategori: ${exercise.category}`);
   }
   for (const session of data.sessions) {
     check(typeof session.startedAt === 'string', 'En økt mangler starttid.');
+    check(CATEGORIES.includes(session.category), `Ukjent kategori: ${session.category}`);
   }
   for (const set of data.sets) {
     check(typeof set.sessionId === 'string' && typeof set.exerciseId === 'string', 'Et sett mangler økt eller øvelse.');

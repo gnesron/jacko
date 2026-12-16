@@ -13,6 +13,7 @@ const APP_FILES = [
   'js/sw-register.js',
   'js/db.js',
   'js/migrations.js',
+  'js/upgrade.js',
   'js/html.js',
   'js/exercise-store.js',
   'js/session-store.js',

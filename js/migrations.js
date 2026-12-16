@@ -1,4 +1,16 @@
+import { withCategory } from './upgrade.js';
+
 export const DB_NAME = 'treningslogg';
+
+function updateAll(store, upgrade) {
+  store.openCursor().onsuccess = (event) => {
+    const cursor = event.target.result;
+    if (!cursor) return;
+    const upgraded = upgrade(cursor.value);
+    if (upgraded !== cursor.value) cursor.update(upgraded);
+    cursor.continue();
+  };
+}
 
 // Indeks i lista + 1 er schemaVersion. Legg bare til nye migreringer bakerst, endre aldri gamle.
 export const migrations = [
@@ -16,6 +28,12 @@ export const migrations = [
 
     db.createObjectStore('templates', { keyPath: 'id' });
     db.createObjectStore('meta', { keyPath: 'key' });
+  },
+
+  // Kondisjon: alt som finnes fra før, er styrke. Ingen nye stores eller indekser.
+  function v2(db, tx) {
+    updateAll(tx.objectStore('exercises'), withCategory);
+    updateAll(tx.objectStore('sessions'), withCategory);
   },
 ];
 

@@ -68,3 +68,26 @@ test('slå sammen hopper over maler med samme navn og peker om øvelsene', () =>
   const plan = planMerge(existing, data);
   assert.deepEqual(plan.templates.map((t) => [t.id, t.exercises[0]?.exerciseId]), [['t3', 'local']]);
 });
+
+test('v1-fil importeres som styrke', () => {
+  const data = validateBackup(backup({ ...empty, exercises: [ex('a', 'Benk')], sessions: [session('s1')] }));
+  assert.equal(data.exercises[0].category, 'strength');
+  assert.equal(data.sessions[0].category, 'strength');
+});
+
+test('v2-fil med kondisjon godtas uendret', () => {
+  const run = { id: 'r', name: '4×4 løping', type: 'run', category: 'cardio', activity: 'running', intervals: 4, workMinutes: 4, restMinutes: 2, archived: false, createdAt: '2026-01-01T00:00:00Z' };
+  const cardio = { ...session('c1'), category: 'cardio' };
+  const drag = { id: 'd1', sessionId: 'c1', exerciseId: 'r', order: 1, setIndex: 1, weightKg: null, reps: null, speedKmh: 13.3, avgHr: 168, durationSec: 240, isWarmup: false, completedAt: '2026-01-01T10:10:00Z' };
+  const data = validateBackup(backup({ ...empty, exercises: [run], sessions: [cardio], sets: [drag] }, { schemaVersion: 2 }));
+  assert.deepEqual(data.exercises, [run]);
+  assert.deepEqual(data.sessions, [cardio]);
+  assert.deepEqual(data.sets, [drag]);
+});
+
+test('v2-fil med ukjent kategori avvises', () => {
+  assert.throws(
+    () => validateBackup(backup({ ...empty, sessions: [{ ...session('s1'), category: 'yoga' }] }, { schemaVersion: 2 })),
+    (e) => e instanceof ImportError && /Ukjent kategori/.test(e.message),
+  );
+});

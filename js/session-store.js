@@ -47,6 +47,7 @@ export async function startSession({ name = 'Økt', templateId = null } = {}) {
   const session = {
     id: crypto.randomUUID(),
     templateId,
+    category: 'strength',
     name,
     startedAt: new Date().toISOString(),
     finishedAt: null,
