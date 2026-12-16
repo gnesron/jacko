@@ -9,13 +9,6 @@ export async function getActiveSession() {
   return sessions.find((session) => !session.finishedAt) ?? null;
 }
 
-export async function getLastFinishedSession(category) {
-  const sessions = await getAll('sessions');
-  return sessions
-    .filter((session) => session.finishedAt && session.category === category)
-    .sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0] ?? null;
-}
-
 export async function listFinishedSessions() {
   const sessions = await getAll('sessions');
   return sessions

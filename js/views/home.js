@@ -1,23 +1,9 @@
-import { getActiveSession, getLastFinishedSession, getSessionSets, startSession } from '../session-store.js';
+import { getActiveSession, startSession } from '../session-store.js';
 import { listTemplates, startSessionFromTemplate, createEmptyTemplate } from '../template-store.js';
 import { listExercises } from '../exercise-store.js';
-import { summarizeSession } from '../session-summary.js';
-import { formatDate, formatNumber } from '../format.js';
 import { escapeHtml } from '../html.js';
 import { navigate } from '../router.js';
 import { bicepsIcon } from '../icons.js';
-
-async function renderLastSession() {
-  const last = await getLastFinishedSession('strength');
-  if (!last) return '<p class="muted">Ingen økter ennå.</p>';
-  const summary = summarizeSession(last, await getSessionSets(last.id));
-  return `
-    <a class="card history-item" href="#/history/${encodeURIComponent(last.id)}">
-      <div><strong>${escapeHtml(last.name)}</strong> · <span class="capitalize">${formatDate(last.startedAt)}</span></div>
-      <div class="muted">${summary.setCount} sett · ${formatNumber(summary.volumeKg, 1)} kg</div>
-    </a>
-  `;
-}
 
 function renderTemplate(template, exercisesById) {
   const names = template.exercises
@@ -54,8 +40,6 @@ export async function render(root) {
     ${templates.length
       ? templates.map((template) => renderTemplate(template, exercisesById)).join('')
       : '<p class="muted">Ingen maler ennå. Trykk + for å lage en, eller lagre en økt som mal når du fullfører den.</p>'}
-    <h2>Siste økt</h2>
-    ${await renderLastSession()}
   `;
 
   root.querySelector('#start')?.addEventListener('click', async (event) => {

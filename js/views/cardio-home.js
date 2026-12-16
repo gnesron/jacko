@@ -1,23 +1,9 @@
-import { getActiveSession, getLastFinishedSession, getSessionSets, startCardioSession } from '../session-store.js';
+import { getActiveSession, startCardioSession } from '../session-store.js';
 import { listExercises } from '../exercise-store.js';
 import { groupByActivity, describePlan } from '../cardio-plan.js';
-import { summarizeCardio, describeCardioSummary } from '../cardio-summary.js';
-import { formatDate } from '../format.js';
 import { escapeHtml } from '../html.js';
 import { navigate } from '../router.js';
 import { shoeIcon } from '../icons.js';
-
-async function renderLastSession() {
-  const last = await getLastFinishedSession('cardio');
-  if (!last) return '<p class="muted">Ingen kondisjonsøkter ennå.</p>';
-  const summary = summarizeCardio(last, await getSessionSets(last.id));
-  return `
-    <a class="card history-item" href="#/history/${encodeURIComponent(last.id)}">
-      <div><strong>${escapeHtml(last.name)}</strong> · <span class="capitalize">${formatDate(last.startedAt)}</span></div>
-      <div class="muted">${describeCardioSummary(summary)}</div>
-    </a>
-  `;
-}
 
 function renderExercise(exercise) {
   return `
@@ -42,8 +28,6 @@ export async function render(root) {
       ? groups.map((group) => `<h2>${group.label}</h2>${group.exercises.map(renderExercise).join('')}`).join('')
       : `<p class="muted">Ingen kondisjonsøvelser ennå.</p>
          <a class="button wide" href="#/cardio/exercises/new">Ny kondisjonsøvelse</a>`}
-    <h2>Siste kondisjonsøkt</h2>
-    ${await renderLastSession()}
   `;
 
   root.addEventListener('click', async (event) => {
