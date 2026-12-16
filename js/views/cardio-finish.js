@@ -1,10 +1,12 @@
 import {
   getSessionSets, finishSession, discardSession, getExerciseHistory, getSessionsById,
 } from '../session-store.js';
-import { summarizeCardio, describeCardioPR } from '../cardio-summary.js';
+import { summarizeCardio, describeCardioPR, METRIC_TEXT } from '../cardio-summary.js';
+import { getExercise } from '../exercise-store.js';
+import { activityMetric } from '../cardio-plan.js';
 import { cardioSessionPRs } from '../progress.js';
 import { getHrSettings } from '../hr-settings.js';
-import { formatDistance, formatNumber, formatPace, formatSpeed } from '../format.js';
+import { formatNumber, formatPace } from '../format.js';
 import { navigate } from '../router.js';
 
 const stat = (label, value, detail = '') => `
@@ -14,12 +16,15 @@ const stat = (label, value, detail = '') => `
 // Kalles fra finish.js når den aktive økta er en kondisjonsøkt.
 export async function renderCardioFinish(root, session) {
   const sets = await getSessionSets(session.id);
-  const summary = summarizeCardio(session, sets);
   const exerciseId = sets[0]?.exerciseId;
-  const [history, sessionsById, hr] = await Promise.all([
+  const [exercise, history, sessionsById, hr] = await Promise.all([
+    exerciseId ? getExercise(exerciseId) : null,
     exerciseId ? getExerciseHistory(exerciseId) : [], getSessionsById(), getHrSettings(),
   ]);
-  const prs = cardioSessionPRs(history, sessionsById, session, hr);
+  const metric = activityMetric(exercise?.activity);
+  const text = METRIC_TEXT[metric];
+  const summary = summarizeCardio(session, sets, metric);
+  const prs = cardioSessionPRs(history, sessionsById, session, hr, metric);
 
   root.innerHTML = `
     <div class="page-header">
@@ -28,14 +33,14 @@ export async function renderCardioFinish(root, session) {
     </div>
     <div class="stats">
       ${stat('Drag', summary.dragCount)}
-      ${stat('Distanse i drag', formatDistance(summary.distanceKm))}
-      ${stat('Snittfart', summary.avgSpeedKmh ? formatSpeed(summary.avgSpeedKmh) : '–',
-        summary.avgSpeedKmh ? formatPace(summary.avgSpeedKmh) : '')}
+      ${stat(text.total, text.formatTotal(summary.total))}
+      ${stat(text.avg, summary.avg ? text.format(summary.avg) : '–',
+        summary.avg && metric === 'speed' ? formatPace(summary.avg) : '')}
       ${stat('Snittpuls', summary.avgHr ? formatNumber(summary.avgHr, 0) : '–')}
     </div>
     ${prs.length ? `
       <h2>Nye PR-er</h2>
-      <div class="card pr-list"><ul>${prs.map((pr) => `<li>${describeCardioPR(pr, hr)}</li>`).join('')}</ul></div>
+      <div class="card pr-list"><ul>${prs.map((pr) => `<li>${describeCardioPR(pr, hr, metric)}</li>`).join('')}</ul></div>
     ` : ''}
     ${summary.uncompletedCount ? `<p class="muted">${summary.uncompletedCount} drag er ikke huket av og blir fjernet.</p>` : ''}
     ${summary.dragCount

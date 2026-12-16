@@ -33,3 +33,16 @@ test('groupByActivity grupperer og sorterer, og dropper tomme grupper', () => {
   assert.deepEqual(groups.map((g) => [g.label, g.exercises.map((e) => e.name)]), [['Løping', ['4×4 løping', 'Rolig tur']]]);
   assert.deepEqual(groupByActivity([]), []);
 });
+
+test('aktivitetene har navn og målemåte, og ukjent aktivitet regnes som fart', async () => {
+  const { activityLabel, activityMetric } = await import('../js/cardio-plan.js');
+  assert.equal(activityLabel('cycling'), 'Sykling');
+  assert.equal(activityMetric('skiing'), 'watt');
+  assert.equal(activityMetric('running'), 'speed');
+  assert.equal(activityMetric('ukjent'), 'speed');
+});
+
+test('grupperingen følger rekkefølgen i ACTIVITIES', () => {
+  const groups = groupByActivity([{ name: 'Terskel', activity: 'cycling' }, { name: '4×4', activity: 'running' }]);
+  assert.deepEqual(groups.map((g) => g.label), ['Løping', 'Sykling']);
+});

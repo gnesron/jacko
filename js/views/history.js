@@ -2,10 +2,13 @@ import { listFinishedSessions, getAllSets } from '../session-store.js';
 import { listExercises } from '../exercise-store.js';
 import { summarizeSession, groupByExercise } from '../session-summary.js';
 import { summarizeCardio, describeCardioSummary } from '../cardio-summary.js';
+import { activityMetric } from '../cardio-plan.js';
 import { isWorkingSet } from '../progress.js';
 import { formatDate, formatNumber } from '../format.js';
 import { escapeHtml } from '../html.js';
 import { bicepsIcon, shoeIcon } from '../icons.js';
+
+const cardioLine = (session, sets, metric) => describeCardioSummary(summarizeCardio(session, sets, metric), metric);
 
 const monthFormat = new Intl.DateTimeFormat('nb-NO', { month: 'long', year: 'numeric' });
 
@@ -14,6 +17,7 @@ export async function render(root) {
     listFinishedSessions(), getAllSets(), listExercises({ includeArchived: true }),
   ]);
   const exerciseNames = new Map(exercises.map((e) => [e.id, e.name]));
+  const activities = new Map(exercises.map((e) => [e.id, e.activity]));
   const setsBySession = new Map();
   for (const set of allSets) {
     if (!setsBySession.has(set.sessionId)) setsBySession.set(set.sessionId, []);
@@ -37,7 +41,7 @@ export async function render(root) {
     const isCardio = session.category === 'cardio';
     const summary = summarizeSession(session, sets);
     const line = isCardio
-      ? describeCardioSummary(summarizeCardio(session, sets))
+      ? cardioLine(session, sets, activityMetric(activities.get(sets[0]?.exerciseId)))
       : `${summary.setCount} sett · ${formatNumber(summary.volumeKg, 1)} kg`;
     const names = groupByExercise(sets.filter(isWorkingSet))
       .map((group) => exerciseNames.get(group.exerciseId) ?? 'Ukjent øvelse');

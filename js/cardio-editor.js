@@ -2,39 +2,41 @@ import {
   getSessionSets, addDrag, saveSet, deleteSet, getSessionsById, getExerciseHistory,
 } from './session-store.js';
 import {
-  previousSessionSets, matchPrevious, compareDrag, dragPRs, priorSets,
+  previousSessionSets, matchPrevious, compareDrag, dragPRs, priorSets, dragValue, METRICS,
 } from './progress.js';
 import { getHrSettings } from './hr-settings.js';
 import { getExercise } from './exercise-store.js';
-import { describePlan } from './cardio-plan.js';
-import { inRange, SPEED_RANGE, HR_RANGE } from './cardio-summary.js';
-import {
-  formatInputNumber, formatNumber, formatPace, parseDecimal, parseReps,
-} from './format.js';
+import { describePlan, activityMetric } from './cardio-plan.js';
+import { inRange, HR_RANGE, METRIC_TEXT } from './cardio-summary.js';
+import { formatInputNumber, formatPace, parseReps } from './format.js';
 import { enableSwipeToDelete } from './swipe.js';
 
-function formatPrevious(previous) {
-  if (!previous?.speedKmh) return '–';
-  const speed = formatNumber(previous.speedKmh, 1);
-  return previous.avgHr ? `${speed} · ${previous.avgHr}` : speed;
+function formatPrevious(previous, metric) {
+  const value = dragValue(previous, metric);
+  if (!value) return '–';
+  const short = METRIC_TEXT[metric].short(value);
+  return previous.avgHr ? `${short} · ${previous.avgHr}` : short;
 }
 
-const paceText = (drag) => (drag.speedKmh ? formatPace(drag.speedKmh) : '');
+// Tempo finnes bare for fart; watt-drag har ingenting under feltet.
+const paceText = (drag, metric) => (metric === 'speed' && drag.speedKmh ? formatPace(drag.speedKmh) : '');
 
-function renderRow(drag, previous, deletable) {
+function renderRow(drag, previous, deletable, metric) {
+  const text = METRIC_TEXT[metric];
+  const field = METRICS[metric].field;
   return `
     <div class="swipe ${deletable ? '' : 'no-swipe'}" data-set="${drag.id}">
       <button type="button" class="swipe-delete" data-action="delete-set" tabindex="-1">Slett</button>
       <div class="set-row ${drag.completedAt ? 'done' : ''}">
         <span class="set-num">${drag.setIndex}<span class="pr-badge" hidden>PR</span></span>
-        <span class="prev"><span class="trend" aria-hidden="true"></span>${formatPrevious(previous)}</span>
-        <input data-field="speedKmh" inputmode="decimal" enterkeyhint="next" autocomplete="off"
-               aria-label="Fart i km/t" value="${formatInputNumber(drag.speedKmh)}">
+        <span class="prev"><span class="trend" aria-hidden="true"></span>${formatPrevious(previous, metric)}</span>
+        <input data-field="${field}" data-value inputmode="${text.inputMode}" enterkeyhint="next" autocomplete="off"
+               aria-label="${text.inputLabel}" value="${formatInputNumber(drag[field])}">
         <input data-field="avgHr" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" autocomplete="off"
                aria-label="Snittpuls" value="${formatInputNumber(drag.avgHr)}">
         <button type="button" class="check" data-action="toggle-done"
                 aria-pressed="${Boolean(drag.completedAt)}" aria-label="Huk av drag">✓</button>
-        <span class="drag-pace">${paceText(drag)}</span>
+        <span class="drag-pace">${paceText(drag, metric)}</span>
       </div>
     </div>
   `;
@@ -54,6 +56,9 @@ export async function mountCardioEditor(cardsEl, session) {
   const [exercise, history, sessionsById, hr] = await Promise.all([
     getExercise(exerciseId), getExerciseHistory(exerciseId), getSessionsById(), getHrSettings(),
   ]);
+  const metric = activityMetric(exercise?.activity);
+  const text = METRIC_TEXT[metric];
+  const field = METRICS[metric].field;
   const otherHistory = history.filter((set) => set.sessionId !== session.id);
   const previous = previousSessionSets(otherHistory, sessionsById, session);
 
@@ -69,9 +74,9 @@ export async function mountCardioEditor(cardsEl, session) {
           <p class="plan-line">${exercise ? describePlan(exercise) : ''}</p>
         </header>
         <div class="set-row set-head muted" aria-hidden="true">
-          <span>Drag</span><span>Forrige</span><span>km/t</span><span>Puls</span><span>✓</span>
+          <span>Drag</span><span>Forrige</span><span>${text.column}</span><span>Puls</span><span>✓</span>
         </div>
-        ${drags.map((drag, i) => renderRow(drag, matches[i], drags.length > 1)).join('')}
+        ${drags.map((drag, i) => renderRow(drag, matches[i], drags.length > 1, metric)).join('')}
         <button type="button" class="button add-set" data-action="add-drag">+ Drag</button>
       </section>
     `;
@@ -86,8 +91,8 @@ export async function mountCardioEditor(cardsEl, session) {
       const row = cardsEl.querySelector(`.swipe[data-set="${drag.id}"] .set-row`);
       if (!row) return;
       const done = Boolean(drag.completedAt);
-      const status = done ? compareDrag(drag, matches[i], hr) : 'none';
-      const prs = done ? dragPRs(drag, priorSets(drag, allDrags, sessionsById, session), hr) : [];
+      const status = done ? compareDrag(drag, matches[i], hr, metric) : 'none';
+      const prs = done ? dragPRs(drag, priorSets(drag, allDrags, sessionsById, session), hr, metric) : [];
       row.classList.toggle('done', done);
       row.classList.toggle('good', status === 'better');
       row.classList.toggle('bad', status === 'worse');
@@ -103,7 +108,7 @@ export async function mountCardioEditor(cardsEl, session) {
   }
 
   function readInputs(row, drag) {
-    drag.speedKmh = parseDecimal(row.querySelector('[data-field="speedKmh"]').value);
+    drag[field] = text.parse(row.querySelector('[data-value]').value);
     drag.avgHr = parseReps(row.querySelector('[data-field="avgHr"]').value);
   }
 
@@ -118,11 +123,11 @@ export async function mountCardioEditor(cardsEl, session) {
     readInputs(row, drag);
 
     if (!drag.completedAt) {
-      const speedInput = row.querySelector('[data-field="speedKmh"]');
+      const valueInput = row.querySelector('[data-value]');
       const hrInput = row.querySelector('[data-field="avgHr"]');
       // Puls kan mangle, men det som er skrevet inn må være et rimelig tall.
       const invalid = [];
-      if (!inRange(drag.speedKmh, SPEED_RANGE)) invalid.push(speedInput);
+      if (!inRange(drag[field], text.range)) invalid.push(valueInput);
       if (hrInput.value.trim() && !inRange(drag.avgHr, HR_RANGE)) invalid.push(hrInput);
       if (invalid.length) {
         invalid.forEach(markInvalid);
@@ -165,7 +170,7 @@ export async function mountCardioEditor(cardsEl, session) {
     const swipeEl = input.closest('.swipe');
     const drag = findDrag(swipeEl.dataset.set);
     readInputs(swipeEl.querySelector('.set-row'), drag);
-    swipeEl.querySelector('.drag-pace').textContent = paceText(drag);
+    swipeEl.querySelector('.drag-pace').textContent = paceText(drag, metric);
     updateStatuses();
     saveSet(drag);
   });

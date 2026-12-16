@@ -171,7 +171,7 @@ Appen bygges i åtte steg. Hvert steg testes på iPhone og committes før neste 
 
 ## Versjon 2: Kondisjon
 
-Appen får en egen del for kondisjon ved siden av styrke. Første versjon støtter bare løping, både intervaller (for eksempel 4×4 min med 2 min pause) og rolige turer, som er én økt med ett langt drag. Sykkel, ski og svømming kommer senere med samme mønster. Alt lagres fortsatt lokalt, og synk venter.
+Appen får en egen del for kondisjon ved siden av styrke. Appen støtter løping (måles i km/t), og sykling og ski (måles i watt), både intervaller (for eksempel 4×4 min med 2 min pause) og rolige turer, som er én økt med ett langt drag. Svømming kan komme senere. Alt lagres fortsatt lokalt, og synk venter.
 
 **Bunnmeny med seks ikoner**, fra venstre:
 
@@ -184,7 +184,7 @@ Appen får en egen del for kondisjon ved siden av styrke. Første versjon støtt
 | Øvelser kondisjon | Sko |
 | Innstillinger | Tannhjul |
 
-**Kondisjonsøvelser** er øktformater som «4×4 løping» eller «Rolig tur». Hver har aktivitet (valgt i «Ny øvelse»; foreløpig bare løping, og en ny aktivitet er én linje i `ACTIVITIES` i `js/cardio-plan.js`), minutter per drag og minutter pause. Antall drag hører til økta og velges under logging, slik som antall sett for styrke. Lista på Øvelser kondisjon grupperes etter aktivitet, for eksempel under overskriften «Løping». En rolig tur er en øvelse med ett langt drag og 0 min pause.
+**Kondisjonsøvelser** er øktformater som «4×4 løping» eller «Rolig tur». Hver har aktivitet (valgt i «Ny øvelse»; en ny aktivitet er én linje i `ACTIVITIES` i `js/cardio-plan.js`, med navn og målemåte `speed` eller `watt`), minutter per drag og minutter pause. Antall drag hører til økta og velges under logging, slik som antall sett for styrke. Lista på Øvelser kondisjon grupperes etter aktivitet, for eksempel under overskriften «Løping». En rolig tur er en øvelse med ett langt drag og 0 min pause.
 
 **Hjem kondisjon** viser kondisjonsøvelsene som kort med «Start». Siste økt vises ikke på noen av Hjem-sidene, bare i Historikk. Øverst på Hjem står en stor sko som logo, og på Hjem styrke en biceps, i stedet for JACKO-teksten. Øvelser styrke har ikke søkefelt. Det trengs ingen egne maler, siden øvelsen allerede beskriver hele økta.
 
@@ -206,6 +206,7 @@ v_{170} = v \cdot \frac{170 - HR_{hvile}}{HR_{snitt} - HR_{hvile}}
 
 - **Status per drag** sammenlignes med samme drag forrige gang: høyere fart ved 170 er bedre (grønn), lik er nøytral og lavere er dårligere (oransje). Mangler puls, brukes farten alene.
 - **PR-er:** beste fart ved 170, raskeste drag og lengste distanse i én økt.
+- **Watt (sykling og ski):** kolonnen heter Watt i stedet for km/t, og det står ikke tempo under. Progresjonen er «watt ved 170» med samme formel. PR-ene er beste watt ved 170, høyeste watt og mest arbeid i én økt (kJ = watt × sekunder / 1000). Grafen viser beste og snitt watt ved 170 og arbeid på høyre akse. Hvilepuls og referansepuls er felles for alle aktiviteter.
 - **Graf på øvelsessiden:** beste og snitt «fart ved 170» per økt på venstre akse og distanse i drag på høyre akse. Det er samme graf med to akser som for styrke.
 - Distansen i et drag regnes ut som fart × varighet og lagres ikke.
 
@@ -215,7 +216,7 @@ v_{170} = v \cdot \frac{170 - HR_{hvile}}{HR_{snitt} - HR_{hvile}}
 | --- | --- |
 | `exercises` | Nytt felt `category` (`strength` eller `cardio`). Kondisjonsøvelser har `type: 'run'`, `activity: 'running'`, `workMinutes` og `restMinutes`. Antall drag lagres ikke på øvelsen. Øvelser laget før denne endringen kan ha et `intervals`-felt, som overses. |
 | `sessions` | Nytt felt `category` (`strength` eller `cardio`). |
-| `sets` | Kondisjonsdrag bruker `speedKmh`, `avgHr` og `durationSec`. `weightKg` og `reps` er `null`. |
+| `sets` | Kondisjonsdrag bruker `speedKmh` (løping) eller `watts` (sykling og ski), `avgHr` og `durationSec`. `weightKg` og `reps` er `null`. `watts` kom til uten ny schemaVersion, siden det bare er et nytt felt. |
 | `meta` | Nye nøkler `restingHr` og `referenceHr`. |
 
 - Migreringen setter `category: 'strength'` på alle eksisterende øvelser og økter. Ingen data slettes.

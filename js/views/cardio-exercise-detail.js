@@ -1,10 +1,11 @@
 import { getExercise, canDeleteExercise, deleteExercise, setArchived } from '../exercise-store.js';
 import { getExerciseHistory, getSessionsById } from '../session-store.js';
-import { cardioTimeline, cardioRecords } from '../progress.js';
-import { ACTIVITIES, describePlan } from '../cardio-plan.js';
+import { cardioTimeline, cardioRecords, dragValue } from '../progress.js';
+import { activityLabel, activityMetric, describePlan } from '../cardio-plan.js';
+import { METRIC_TEXT, capitalize } from '../cardio-summary.js';
 import { getHrSettings } from '../hr-settings.js';
 import { lineChart } from '../chart.js';
-import { formatDate, formatDistance, formatNumber, formatSpeed } from '../format.js';
+import { formatDate } from '../format.js';
 import { escapeHtml } from '../html.js';
 import { navigate } from '../router.js';
 
@@ -24,7 +25,7 @@ function recordRow(label, record, format) {
   `;
 }
 
-function renderSessions(history, sessionsById) {
+function renderSessions(history, sessionsById, metric) {
   const bySession = new Map();
   for (const drag of history) {
     const session = sessionsById.get(drag.sessionId);
@@ -39,7 +40,7 @@ function renderSessions(history, sessionsById) {
         <div class="capitalize">${formatDate(session.startedAt)}</div>
         <div class="past-sets">
           ${drags.sort((a, b) => a.setIndex - b.setIndex).map((drag) => `
-            <span>${drag.setIndex}: ${formatNumber(drag.speedKmh, 1)} km/t${drag.avgHr ? ` · ${drag.avgHr}` : ''}</span>
+            <span>${drag.setIndex}: ${METRIC_TEXT[metric].format(dragValue(drag, metric))}${drag.avgHr ? ` · ${drag.avgHr}` : ''}</span>
           `).join('')}
         </div>
       </a>
@@ -55,13 +56,15 @@ export async function render(root, params) {
   const [history, sessionsById, hr, deletable] = await Promise.all([
     getExerciseHistory(exercise.id), getSessionsById(), getHrSettings(), canDeleteExercise(exercise.id),
   ]);
-  const timeline = cardioTimeline(history, sessionsById, hr);
-  const records = cardioRecords(history, sessionsById, hr);
-  const ref = hr.referenceHr;
+  const metric = activityMetric(exercise.activity);
+  const text = METRIC_TEXT[metric];
+  const timeline = cardioTimeline(history, sessionsById, hr, metric);
+  const records = cardioRecords(history, sessionsById, hr, metric);
+  const atRef = text.atRef(hr.referenceHr);
   const chart = lineChart([
-    { label: `Beste fart ved ${ref}`, className: 'series-a', points: pointsFor(timeline, 'bestSpeedAtRef') },
-    { label: `Snitt fart ved ${ref}`, className: 'series-b', points: pointsFor(timeline, 'avgSpeedAtRef') },
-    { label: 'Distanse i drag', className: 'series-c', axis: 'right', points: pointsFor(timeline, 'distanceKm') },
+    { label: `Beste ${atRef}`, className: 'series-a', points: pointsFor(timeline, 'bestAtRef') },
+    { label: `Snitt ${atRef}`, className: 'series-b', points: pointsFor(timeline, 'avgAtRef') },
+    { label: text.total, className: 'series-c', axis: 'right', points: pointsFor(timeline, 'total') },
   ]);
   const selfHref = `#/cardio/exercises/${encodeURIComponent(exercise.id)}`;
 
@@ -70,18 +73,18 @@ export async function render(root, params) {
       <a class="button" href="#/cardio/exercises">‹ Øvelser</a>
     </div>
     <h1>${escapeHtml(exercise.name)}</h1>
-    <p class="muted">${ACTIVITIES[exercise.activity] ?? ''} · ${describePlan(exercise)}${exercise.archived ? ' · Arkivert' : ''}</p>
+    <p class="muted">${activityLabel(exercise.activity)} · ${describePlan(exercise)}${exercise.archived ? ' · Arkivert' : ''}</p>
     ${timeline.length ? `
       <div class="card">${chart}</div>
-      <p class="muted small">Fart ved ${ref} er farten du ville hatt med puls ${ref}. Drag uten puls er ikke med i den.</p>
+      <p class="muted small">${capitalize(atRef)} er det du ville klart med puls ${hr.referenceHr}. Drag uten puls er ikke med i den.</p>
       <h2>Rekorder</h2>
       <div class="card records">
-        ${recordRow(`Beste fart ved ${ref}`, records.speedAtRef, formatSpeed)}
-        ${recordRow('Raskeste drag', records.speed, formatSpeed)}
-        ${recordRow('Lengste distanse', records.distance, formatDistance)}
+        ${recordRow(`Beste ${atRef}`, records.atRef, text.format)}
+        ${recordRow(text.top, records.top, text.format)}
+        ${recordRow(text.totalRecord, records.total, text.formatTotal)}
       </div>
       <h2>Tidligere økter</h2>
-      ${renderSessions(history, sessionsById)}
+      ${renderSessions(history, sessionsById, metric)}
     ` : '<p class="muted">Ingen historikk ennå.</p>'}
     ${deletable
       ? '<button type="button" class="button button-danger wide" id="delete-exercise">Slett øvelse</button>'

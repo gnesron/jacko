@@ -17,7 +17,7 @@ export function render(root) {
       <fieldset class="field">
         <legend>Aktivitet</legend>
         <div class="segmented">
-          ${Object.entries(ACTIVITIES).map(([value, label], i) => `
+          ${Object.entries(ACTIVITIES).map(([value, { label }], i) => `
             <label><input type="radio" name="activity" value="${value}" ${i === 0 ? 'checked' : ''}><span>${label}</span></label>
           `).join('')}
         </div>

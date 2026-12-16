@@ -3,8 +3,15 @@
 import { parseDecimal, formatNumber } from './format.js';
 
 // Rekkefølgen her styrer både velgeren i «Ny øvelse» og gruppene i listene.
-// En ny aktivitet legges til med én linje, for eksempel cycling: 'Sykling'.
-export const ACTIVITIES = { running: 'Løping' };
+// En ny aktivitet er én linje. metric er 'speed' (km/t) eller 'watt', se METRICS i progress.js.
+export const ACTIVITIES = {
+  running: { label: 'Løping', metric: 'speed' },
+  cycling: { label: 'Sykling', metric: 'watt' },
+  skiing: { label: 'Ski', metric: 'watt' },
+};
+
+export const activityLabel = (activity) => ACTIVITIES[activity]?.label ?? '';
+export const activityMetric = (activity) => ACTIVITIES[activity]?.metric ?? 'speed';
 
 export class PlanError extends Error {}
 
@@ -27,7 +34,7 @@ export function describePlan({ workMinutes, restMinutes }) {
 /** Øvelsene gruppert etter aktivitet i fast rekkefølge, med navn sortert innen gruppen. */
 export function groupByActivity(exercises) {
   return Object.entries(ACTIVITIES)
-    .map(([activity, label]) => ({
+    .map(([activity, { label }]) => ({
       activity,
       label,
       exercises: exercises

@@ -105,6 +105,7 @@ function newDrag(sessionId, exerciseId, setIndex, from) {
     weightKg: null,
     reps: null,
     speedKmh: from.speedKmh ?? null,
+    watts: from.watts ?? null,
     avgHr: from.avgHr ?? null,
     durationSec: from.durationSec ?? null,
     isWarmup: false,
@@ -114,7 +115,7 @@ function newDrag(sessionId, exerciseId, setIndex, from) {
 
 /**
  * En kondisjonsøkt får like mange drag som forrige gang øvelsen ble gjort (første gang ett),
- * forhåndsutfylt med fart og puls derfra. Dragtiden kommer alltid fra øvelsen.
+ * forhåndsutfylt med fart eller watt og puls derfra. Dragtiden kommer alltid fra øvelsen.
  */
 export async function startCardioSession(exercise) {
   if (await getActiveSession()) throw new Error('En økt pågår allerede.');
@@ -140,7 +141,7 @@ export async function startCardioSession(exercise) {
   return session;
 }
 
-// Nytt drag kopierer fart, puls og varighet fra det siste draget.
+// Nytt drag kopierer fart eller watt, puls og varighet fra det siste draget.
 export async function addDrag(drags) {
   const last = drags[drags.length - 1];
   const drag = newDrag(last.sessionId, last.exerciseId, last.setIndex + 1, last);

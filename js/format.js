@@ -34,6 +34,14 @@ export function formatSpeed(speedKmh) {
   return `${formatNumber(speedKmh, 1)} km/t`;
 }
 
+export function formatWatts(watts) {
+  return `${formatNumber(watts, 0)} W`;
+}
+
+export function formatWork(kj) {
+  return `${formatNumber(kj, 0)} kJ`;
+}
+
 export function formatDistance(km) {
   return `${formatNumber(km, 2)} km`;
 }
