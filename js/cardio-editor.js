@@ -2,14 +2,14 @@ import {
   getSessionSets, addDrag, saveSet, deleteSet, getSessionsById, getExerciseHistory,
 } from './session-store.js';
 import {
-  previousSessionSets, matchPrevious, compareDrag, dragPRs, priorSets, speedAtReference,
+  previousSessionSets, matchPrevious, compareDrag, dragPRs, priorSets,
 } from './progress.js';
 import { getHrSettings } from './hr-settings.js';
 import { getExercise } from './exercise-store.js';
 import { describePlan } from './cardio-plan.js';
-import { dragDistanceKm, inRange, SPEED_RANGE, HR_RANGE } from './cardio-summary.js';
+import { inRange, SPEED_RANGE, HR_RANGE } from './cardio-summary.js';
 import {
-  formatInputNumber, formatNumber, formatPace, formatDistance, parseDecimal, parseReps,
+  formatInputNumber, formatNumber, formatPace, parseDecimal, parseReps,
 } from './format.js';
 import { enableSwipeToDelete } from './swipe.js';
 
@@ -19,17 +19,9 @@ function formatPrevious(previous) {
   return previous.avgHr ? `${speed} · ${previous.avgHr}` : speed;
 }
 
-function paceText(drag, hr) {
-  if (!drag.speedKmh) return '';
-  const atRef = speedAtReference(drag, hr);
-  return [
-    formatPace(drag.speedKmh),
-    formatDistance(dragDistanceKm(drag)),
-    atRef ? `ved ${hr.referenceHr}: ${formatNumber(atRef, 1)} km/t` : null,
-  ].filter(Boolean).join(' · ');
-}
+const paceText = (drag) => (drag.speedKmh ? formatPace(drag.speedKmh) : '');
 
-function renderRow(drag, previous, deletable, hr) {
+function renderRow(drag, previous, deletable) {
   return `
     <div class="swipe ${deletable ? '' : 'no-swipe'}" data-set="${drag.id}">
       <button type="button" class="swipe-delete" data-action="delete-set" tabindex="-1">Slett</button>
@@ -42,7 +34,7 @@ function renderRow(drag, previous, deletable, hr) {
                aria-label="Snittpuls" value="${formatInputNumber(drag.avgHr)}">
         <button type="button" class="check" data-action="toggle-done"
                 aria-pressed="${Boolean(drag.completedAt)}" aria-label="Huk av drag">✓</button>
-        <span class="drag-pace">${paceText(drag, hr)}</span>
+        <span class="drag-pace">${paceText(drag)}</span>
       </div>
     </div>
   `;
@@ -79,7 +71,7 @@ export async function mountCardioEditor(cardsEl, session) {
         <div class="set-row set-head muted" aria-hidden="true">
           <span>Drag</span><span>Forrige</span><span>km/t</span><span>Puls</span><span>✓</span>
         </div>
-        ${drags.map((drag, i) => renderRow(drag, matches[i], drags.length > 1, hr)).join('')}
+        ${drags.map((drag, i) => renderRow(drag, matches[i], drags.length > 1)).join('')}
         <button type="button" class="button add-set" data-action="add-drag">+ Drag</button>
       </section>
     `;
@@ -173,7 +165,7 @@ export async function mountCardioEditor(cardsEl, session) {
     const swipeEl = input.closest('.swipe');
     const drag = findDrag(swipeEl.dataset.set);
     readInputs(swipeEl.querySelector('.set-row'), drag);
-    swipeEl.querySelector('.drag-pace').textContent = paceText(drag, hr);
+    swipeEl.querySelector('.drag-pace').textContent = paceText(drag);
     updateStatuses();
     saveSet(drag);
   });

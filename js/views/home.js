@@ -5,6 +5,7 @@ import { summarizeSession } from '../session-summary.js';
 import { formatDate, formatNumber } from '../format.js';
 import { escapeHtml } from '../html.js';
 import { navigate } from '../router.js';
+import { bicepsIcon } from '../icons.js';
 
 async function renderLastSession() {
   const last = await getLastFinishedSession('strength');
@@ -42,7 +43,7 @@ export async function render(root) {
   const exercisesById = new Map(exercises.map((e) => [e.id, e]));
 
   root.innerHTML = `
-    <h1 class="app-title">JACKO</h1>
+    <h1 class="home-logo" aria-label="JACKO styrke">${bicepsIcon('home-logo-icon')}</h1>
     ${active
       ? '<a class="button button-primary" href="#/session">Fortsett økt</a>'
       : '<button type="button" class="button button-primary" id="start">Start tom økt</button>'}

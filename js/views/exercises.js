@@ -35,8 +35,6 @@ export async function render(root) {
       <h1>Styrkeøvelser</h1>
       <a class="button" href="#/exercises/new">Ny øvelse</a>
     </div>
-    <input type="search" class="search" placeholder="Søk" aria-label="Søk i øvelser"
-           autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
     <div class="exercise-list"></div>
     ${archived.length ? `
       <details class="archived">
@@ -49,13 +47,11 @@ export async function render(root) {
       </details>
     ` : ''}
   `;
-  const search = root.querySelector('.search');
   const listEl = root.querySelector('.exercise-list');
   const options = {
     hrefFor: (exercise) => `#/exercises/${encodeURIComponent(exercise.id)}`,
     newHref: '#/exercises/new',
     emptyText: 'Ingen øvelser ennå. Lag din første med «Ny øvelse».',
   };
-  search.addEventListener('input', () => renderExerciseList(listEl, exercises, search.value, options));
   renderExerciseList(listEl, exercises, '', options);
 }

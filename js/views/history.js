@@ -5,6 +5,7 @@ import { summarizeCardio, describeCardioSummary } from '../cardio-summary.js';
 import { isWorkingSet } from '../progress.js';
 import { formatDate, formatNumber } from '../format.js';
 import { escapeHtml } from '../html.js';
+import { bicepsIcon, shoeIcon } from '../icons.js';
 
 const monthFormat = new Intl.DateTimeFormat('nb-NO', { month: 'long', year: 'numeric' });
 
@@ -42,7 +43,10 @@ export async function render(root) {
       .map((group) => exerciseNames.get(group.exerciseId) ?? 'Ukjent øvelse');
     parts.push(`
       <a class="card history-item" href="#/history/${encodeURIComponent(session.id)}">
-        <div><strong>${escapeHtml(session.name)}</strong> · <span class="capitalize">${formatDate(session.startedAt)}</span></div>
+        <div class="history-title">
+          ${isCardio ? shoeIcon('session-icon', 'Kondisjon') : bicepsIcon('session-icon', 'Styrke')}
+          <span><strong>${escapeHtml(session.name)}</strong> · <span class="capitalize">${formatDate(session.startedAt)}</span></span>
+        </div>
         <div class="muted">${line}</div>
         ${names.length && !isCardio ? `<div class="history-exercises">${names.map(escapeHtml).join(', ')}</div>` : ''}
       </a>

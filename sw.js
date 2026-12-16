@@ -35,6 +35,7 @@ const APP_FILES = [
   'js/views/cardio-exercise-detail.js',
   'js/cardio-plan.js',
   'js/hr-settings.js',
+  'js/icons.js',
   'js/cardio-summary.js',
   'js/cardio-editor.js',
   'js/views/cardio-finish.js',

@@ -186,7 +186,7 @@ Appen får en egen del for kondisjon ved siden av styrke. Første versjon støtt
 
 **Kondisjonsøvelser** er øktformater som «4×4 løping» eller «Rolig tur». Hver har aktivitet (valgt i «Ny øvelse»; foreløpig bare løping, og en ny aktivitet er én linje i `ACTIVITIES` i `js/cardio-plan.js`), minutter per drag og minutter pause. Antall drag hører til økta og velges under logging, slik som antall sett for styrke. Lista på Øvelser kondisjon grupperes etter aktivitet, for eksempel under overskriften «Løping». En rolig tur er en øvelse med ett langt drag og 0 min pause.
 
-**Hjem kondisjon** viser kondisjonsøvelsene som kort med «Start», og siste kondisjonsøkt. Det trengs ingen egne maler, siden øvelsen allerede beskriver hele økta.
+**Hjem kondisjon** viser kondisjonsøvelsene som kort med «Start», og siste kondisjonsøkt. Øverst på Hjem står en stor sko som logo, og på Hjem styrke en biceps, i stedet for JACKO-teksten. Øvelser styrke har ikke søkefelt. Det trengs ingen egne maler, siden øvelsen allerede beskriver hele økta.
 
 **Logging av en kondisjonsøkt:**
 
@@ -194,7 +194,7 @@ Appen får en egen del for kondisjon ved siden av styrke. Første versjon støtt
 - Drag-lengden og pausen står over radene, for eksempel «4 min drag · 2 min pause».
 - Antall drag forhåndsutfylles med like mange som forrige gang øvelsen ble gjort, og første gang med ett. «+ Drag» legger til ett, og sveip til venstre sletter ett.
 - Fart og puls forhåndsutfylles fra forrige gang, som for styrke.
-- Fart skrives inn i km/t. Appen viser både fart og tempo, for eksempel «13,3 km/t · 4:30/km».
+- Fart skrives inn i km/t. Under km/t-feltet i hver rad står bare tempoet, for eksempel «4:30/km». Distanse og fart ved 170 vises i Fullfør og på øvelsessiden, ikke under loggingen.
 - Puls er snittpulsen for hele draget, slik klokka viser den.
 - Fullfør viser antall drag, distanse i drag, snittfart og snittpuls, og eventuelle nye PR-er.
 
