@@ -29,6 +29,8 @@ const APP_FILES = [
   'js/swipe.js',
   'js/active-strip.js',
   'js/views/home.js',
+  'js/views/cardio-home.js',
+  'js/views/cardio-exercises.js',
   'js/views/session.js',
   'js/views/session-add.js',
   'js/views/finish.js',

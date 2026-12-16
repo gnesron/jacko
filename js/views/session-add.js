@@ -14,7 +14,7 @@ export async function render(root, params) {
   const back = sessionHref(session);
   const newHref = `#/exercises/new?addTo=${encodeURIComponent(session.id)}`;
   const inSession = new Set((await getSessionSets(session.id)).map((set) => set.exerciseId));
-  const exercises = (await listExercises()).filter((exercise) => !inSession.has(exercise.id));
+  const exercises = (await listExercises({ category: 'strength' })).filter((exercise) => !inSession.has(exercise.id));
 
   root.innerHTML = `
     <div class="page-header">

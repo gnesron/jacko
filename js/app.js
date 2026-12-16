@@ -3,6 +3,8 @@ import { createRouter, navigate } from './router.js';
 import { registerServiceWorker } from './sw-register.js';
 import { createActiveStrip } from './active-strip.js';
 import * as home from './views/home.js';
+import * as cardioHome from './views/cardio-home.js';
+import * as cardioExercises from './views/cardio-exercises.js';
 import * as session from './views/session.js';
 import * as sessionAdd from './views/session-add.js';
 import * as finish from './views/finish.js';
@@ -30,6 +32,8 @@ document.addEventListener('click', (event) => {
 
 const routes = [
   { pattern: '#/', view: home, tab: 'home' },
+  { pattern: '#/cardio', view: cardioHome, tab: 'cardio-home' },
+  { pattern: '#/cardio/exercises', view: cardioExercises, tab: 'cardio-exercises' },
   { pattern: '#/session', view: session, tab: null, sessionScreen: true },
   { pattern: '#/session/add', view: sessionAdd, tab: null, sessionScreen: true },
   { pattern: '#/session/finish', view: finish, tab: null, sessionScreen: true },

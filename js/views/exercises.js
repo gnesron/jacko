@@ -27,12 +27,12 @@ export function renderExerciseList(listEl, exercises, query, { hrefFor, newHref,
 }
 
 export async function render(root) {
-  const all = await listExercises({ includeArchived: true });
+  const all = await listExercises({ includeArchived: true, category: 'strength' });
   const exercises = all.filter((exercise) => !exercise.archived);
   const archived = all.filter((exercise) => exercise.archived);
   root.innerHTML = `
     <div class="page-header">
-      <h1>Øvelser</h1>
+      <h1>Styrkeøvelser</h1>
       <a class="button" href="#/exercises/new">Ny øvelse</a>
     </div>
     <input type="search" class="search" placeholder="Søk" aria-label="Søk i øvelser"

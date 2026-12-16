@@ -7,7 +7,7 @@ import { escapeHtml } from '../html.js';
 import { navigate } from '../router.js';
 
 async function renderLastSession() {
-  const last = await getLastFinishedSession();
+  const last = await getLastFinishedSession('strength');
   if (!last) return '<p class="muted">Ingen økter ennå.</p>';
   const summary = summarizeSession(last, await getSessionSets(last.id));
   return `

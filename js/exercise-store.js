@@ -18,10 +18,12 @@ export function matchesQuery(exercise, query) {
   return !q || exercise.name.toLocaleLowerCase('nb').includes(q);
 }
 
-export async function listExercises({ includeArchived = false } = {}) {
+// Uten category gis alle øvelser; det trengs når id-er fra gamle sett skal slås opp.
+export async function listExercises({ includeArchived = false, category = null } = {}) {
   const all = await getAll('exercises');
   return all
     .filter((exercise) => includeArchived || !exercise.archived)
+    .filter((exercise) => !category || exercise.category === category)
     .sort((a, b) => a.name.localeCompare(b.name, 'nb'));
 }
 

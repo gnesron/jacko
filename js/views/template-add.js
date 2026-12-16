@@ -12,7 +12,7 @@ export async function render(root, params) {
   const back = `#/templates/${encodeURIComponent(template.id)}`;
   const newHref = `#/exercises/new?addToTemplate=${encodeURIComponent(template.id)}`;
   const inTemplate = new Set(template.exercises.map((item) => item.exerciseId));
-  const exercises = (await listExercises()).filter((exercise) => !inTemplate.has(exercise.id));
+  const exercises = (await listExercises({ category: 'strength' })).filter((exercise) => !inTemplate.has(exercise.id));
 
   root.innerHTML = `
     <div class="page-header">
