@@ -1,12 +1,8 @@
 // Ren logikk for kondisjonsdrag: distanse og snitt for en økt. Ingen DOM eller database.
-import { isWorkingSet } from './progress.js';
+import { isWorkingSet, dragDistanceKm } from './progress.js';
 import { formatDistance, formatNumber, formatSpeed } from './format.js';
 
-/** Distansen lagres ikke, den regnes ut som fart × varighet. */
-export function dragDistanceKm(set) {
-  if (!set.speedKmh || !set.durationSec) return 0;
-  return set.speedKmh * (set.durationSec / 3600);
-}
+export { dragDistanceKm };
 
 /**
  * Snittfart er total distanse delt på total dragtid, så lange drag teller mer.
@@ -41,4 +37,14 @@ export function describeCardioSummary(summary) {
     summary.avgSpeedKmh ? formatSpeed(summary.avgSpeedKmh) : null,
     summary.avgHr ? `puls ${formatNumber(summary.avgHr, 0)}` : null,
   ].filter(Boolean).join(' · ');
+}
+
+/** Tekst for en PR fra cardioSessionPRs, til oppsummeringen. */
+export function describeCardioPR(pr, hr) {
+  switch (pr.kind) {
+    case 'speedAtRef': return `Beste fart ved ${hr.referenceHr}: ${formatSpeed(pr.value)}`;
+    case 'speed': return `Raskeste drag: ${formatSpeed(pr.value)}`;
+    case 'distance': return `Lengste distanse: ${formatDistance(pr.value)}`;
+    default: return pr.kind;
+  }
 }

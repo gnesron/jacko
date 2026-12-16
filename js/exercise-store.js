@@ -1,5 +1,5 @@
 import { getAll, get, put, remove, countFromIndex } from './db.js';
-import { parsePlan } from './cardio-plan.js';
+import { parsePlan, ACTIVITIES } from './cardio-plan.js';
 
 export const EXERCISE_TYPES = {
   weight_reps: 'Vekt og reps',
@@ -63,6 +63,7 @@ export async function createExercise({ name, type }) {
 export async function createCardioExercise({ name, activity = 'running', ...fields }) {
   const cleanName = normalizeName(name ?? '');
   if (!cleanName) throw new Error('Øvelsen må ha et navn.');
+  if (!ACTIVITIES[activity]) throw new Error(`Ukjent aktivitet: ${activity}`);
   const plan = parsePlan(fields);
   await assertUniqueName(cleanName);
   const exercise = {

@@ -1,4 +1,5 @@
 import { createCardioExercise } from '../exercise-store.js';
+import { ACTIVITIES } from '../cardio-plan.js';
 import { navigate } from '../router.js';
 
 export function render(root) {
@@ -13,6 +14,14 @@ export function render(root) {
         <input name="name" type="text" required autocomplete="off" autocapitalize="sentences"
                enterkeyhint="next" placeholder="For eksempel 4×4 løping">
       </label>
+      <fieldset class="field">
+        <legend>Aktivitet</legend>
+        <div class="segmented">
+          ${Object.entries(ACTIVITIES).map(([value, label], i) => `
+            <label><input type="radio" name="activity" value="${value}" ${i === 0 ? 'checked' : ''}><span>${label}</span></label>
+          `).join('')}
+        </div>
+      </fieldset>
       <label class="field">
         <span>Minutter per drag</span>
         <input name="workMinutes" type="text" inputmode="decimal" value="4" enterkeyhint="next">

@@ -3,6 +3,8 @@ import { escapeHtml } from '../html.js';
 import { getErrors, clearErrors, logError } from '../errorlog.js';
 import { exportBackup, getLastBackupAt, readBackupFile, importBackup } from '../backup.js';
 import { countRecords } from '../import.js';
+import { getHrSettings, saveHrSettings } from '../hr-settings.js';
+import { parseReps } from '../format.js';
 
 function formatErrors(errors) {
   return errors.map((e) => `[${e.at}] ${e.message}`).join('\n\n');
@@ -17,9 +19,22 @@ function formatBackupDate(iso) {
 
 export async function render(root) {
   const errors = getErrors();
-  const lastBackupAt = await getLastBackupAt();
+  const [lastBackupAt, hr] = await Promise.all([getLastBackupAt(), getHrSettings()]);
   root.innerHTML = `
     <h1>Innstillinger</h1>
+    <h2>Puls</h2>
+    <form class="card form" id="hr-form" novalidate>
+      <label class="field">
+        <span>Hvilepuls</span>
+        <input name="restingHr" type="text" inputmode="numeric" pattern="[0-9]*" value="${hr.restingHr}" enterkeyhint="next">
+      </label>
+      <label class="field">
+        <span>Referansepuls</span>
+        <input name="referenceHr" type="text" inputmode="numeric" pattern="[0-9]*" value="${hr.referenceHr}" enterkeyhint="done">
+      </label>
+      <p class="muted small">Kondisjon sammenlignes med «fart ved ${hr.referenceHr}»: farten du ville hatt med referansepulsen.</p>
+      <p class="form-error" role="alert" hidden></p>
+    </form>
     <h2>Backup</h2>
     <div class="card">
       <button type="button" class="button button-primary" id="export">Eksporter data (JSON)</button>
@@ -63,6 +78,7 @@ export async function render(root) {
   });
 
   setupImport(root);
+  setupHr(root);
 
   if (!errors.length) return;
 
@@ -76,6 +92,31 @@ export async function render(root) {
     clearErrors();
     render(root);
   };
+}
+
+// Lagres når et felt forlates, så det ikke lagres halvferdige tall mens man skriver.
+function setupHr(root) {
+  const form = root.querySelector('#hr-form');
+  const errorEl = form.querySelector('.form-error');
+  const hint = form.querySelector('.small');
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    document.activeElement?.blur();
+  });
+  form.addEventListener('change', async () => {
+    const values = {
+      restingHr: parseReps(form.elements.restingHr.value),
+      referenceHr: parseReps(form.elements.referenceHr.value),
+    };
+    try {
+      await saveHrSettings(values);
+      errorEl.hidden = true;
+      hint.textContent = `Kondisjon sammenlignes med «fart ved ${values.referenceHr}»: farten du ville hatt med referansepulsen.`;
+    } catch (error) {
+      errorEl.textContent = error.message;
+      errorEl.hidden = false;
+    }
+  });
 }
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;

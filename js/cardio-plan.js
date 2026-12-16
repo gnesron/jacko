@@ -2,6 +2,8 @@
 // Antall drag hører til økta, ikke øvelsen. Eldre øvelser kan ha feltet intervals; det overses.
 import { parseDecimal, formatNumber } from './format.js';
 
+// Rekkefølgen her styrer både velgeren i «Ny øvelse» og gruppene i listene.
+// En ny aktivitet legges til med én linje, for eksempel cycling: 'Sykling'.
 export const ACTIVITIES = { running: 'Løping' };
 
 export class PlanError extends Error {}

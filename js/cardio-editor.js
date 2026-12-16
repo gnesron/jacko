@@ -1,7 +1,10 @@
 import {
   getSessionSets, addDrag, saveSet, deleteSet, getSessionsById, getExerciseHistory,
 } from './session-store.js';
-import { previousSessionSets, matchPrevious } from './progress.js';
+import {
+  previousSessionSets, matchPrevious, compareDrag, dragPRs, priorSets, speedAtReference,
+} from './progress.js';
+import { getHrSettings } from './hr-settings.js';
 import { getExercise } from './exercise-store.js';
 import { describePlan } from './cardio-plan.js';
 import { dragDistanceKm, inRange, SPEED_RANGE, HR_RANGE } from './cardio-summary.js';
@@ -16,24 +19,30 @@ function formatPrevious(previous) {
   return previous.avgHr ? `${speed} · ${previous.avgHr}` : speed;
 }
 
-function paceText(drag) {
-  return drag.speedKmh ? `${formatPace(drag.speedKmh)} · ${formatDistance(dragDistanceKm(drag))}` : '';
+function paceText(drag, hr) {
+  if (!drag.speedKmh) return '';
+  const atRef = speedAtReference(drag, hr);
+  return [
+    formatPace(drag.speedKmh),
+    formatDistance(dragDistanceKm(drag)),
+    atRef ? `ved ${hr.referenceHr}: ${formatNumber(atRef, 1)} km/t` : null,
+  ].filter(Boolean).join(' · ');
 }
 
-function renderRow(drag, previous, deletable) {
+function renderRow(drag, previous, deletable, hr) {
   return `
     <div class="swipe ${deletable ? '' : 'no-swipe'}" data-set="${drag.id}">
       <button type="button" class="swipe-delete" data-action="delete-set" tabindex="-1">Slett</button>
       <div class="set-row ${drag.completedAt ? 'done' : ''}">
-        <span class="set-num">${drag.setIndex}</span>
-        <span class="prev">${formatPrevious(previous)}</span>
+        <span class="set-num">${drag.setIndex}<span class="pr-badge" hidden>PR</span></span>
+        <span class="prev"><span class="trend" aria-hidden="true"></span>${formatPrevious(previous)}</span>
         <input data-field="speedKmh" inputmode="decimal" enterkeyhint="next" autocomplete="off"
                aria-label="Fart i km/t" value="${formatInputNumber(drag.speedKmh)}">
         <input data-field="avgHr" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" autocomplete="off"
                aria-label="Snittpuls" value="${formatInputNumber(drag.avgHr)}">
         <button type="button" class="check" data-action="toggle-done"
                 aria-pressed="${Boolean(drag.completedAt)}" aria-label="Huk av drag">✓</button>
-        <span class="drag-pace">${paceText(drag)}</span>
+        <span class="drag-pace">${paceText(drag, hr)}</span>
       </div>
     </div>
   `;
@@ -50,10 +59,11 @@ export async function mountCardioEditor(cardsEl, session) {
     cardsEl.innerHTML = '<p class="muted">Økta har ingen drag.</p>';
     return () => {};
   }
-  const [exercise, history, sessionsById] = await Promise.all([
-    getExercise(exerciseId), getExerciseHistory(exerciseId), getSessionsById(),
+  const [exercise, history, sessionsById, hr] = await Promise.all([
+    getExercise(exerciseId), getExerciseHistory(exerciseId), getSessionsById(), getHrSettings(),
   ]);
-  const previous = previousSessionSets(history.filter((set) => set.sessionId !== session.id), sessionsById, session);
+  const otherHistory = history.filter((set) => set.sessionId !== session.id);
+  const previous = previousSessionSets(otherHistory, sessionsById, session);
 
   // Drag som hukes av i en gammel økt får øktas sluttid, så rekkefølgen i historikken stemmer.
   const completedAtNow = () => session.finishedAt ?? new Date().toISOString();
@@ -69,10 +79,30 @@ export async function mountCardioEditor(cardsEl, session) {
         <div class="set-row set-head muted" aria-hidden="true">
           <span>Drag</span><span>Forrige</span><span>km/t</span><span>Puls</span><span>✓</span>
         </div>
-        ${drags.map((drag, i) => renderRow(drag, matches[i], drags.length > 1)).join('')}
+        ${drags.map((drag, i) => renderRow(drag, matches[i], drags.length > 1, hr)).join('')}
         <button type="button" class="button add-set" data-action="add-drag">+ Drag</button>
       </section>
     `;
+    updateStatuses();
+  }
+
+  // Oppdaterer farger og merker uten å tegne feltene på nytt, så fokus og tastatur blir stående.
+  function updateStatuses() {
+    const matches = matchPrevious(drags, previous);
+    const allDrags = [...otherHistory, ...drags];
+    drags.forEach((drag, i) => {
+      const row = cardsEl.querySelector(`.swipe[data-set="${drag.id}"] .set-row`);
+      if (!row) return;
+      const done = Boolean(drag.completedAt);
+      const status = done ? compareDrag(drag, matches[i], hr) : 'none';
+      const prs = done ? dragPRs(drag, priorSets(drag, allDrags, sessionsById, session), hr) : [];
+      row.classList.toggle('done', done);
+      row.classList.toggle('good', status === 'better');
+      row.classList.toggle('bad', status === 'worse');
+      row.querySelector('.check').setAttribute('aria-pressed', String(done));
+      row.querySelector('.trend').textContent = { better: '▲', worse: '▼' }[status] ?? '';
+      row.querySelector('.pr-badge').hidden = !prs.length;
+    });
   }
 
   async function reload() {
@@ -110,8 +140,7 @@ export async function mountCardioEditor(cardsEl, session) {
     }
 
     drag.completedAt = drag.completedAt ? null : completedAtNow();
-    row.classList.toggle('done', Boolean(drag.completedAt));
-    row.querySelector('.check').setAttribute('aria-pressed', String(Boolean(drag.completedAt)));
+    updateStatuses();
     await saveSet(drag);
   }
 
@@ -144,7 +173,8 @@ export async function mountCardioEditor(cardsEl, session) {
     const swipeEl = input.closest('.swipe');
     const drag = findDrag(swipeEl.dataset.set);
     readInputs(swipeEl.querySelector('.set-row'), drag);
-    swipeEl.querySelector('.drag-pace').textContent = paceText(drag);
+    swipeEl.querySelector('.drag-pace').textContent = paceText(drag, hr);
+    updateStatuses();
     saveSet(drag);
   });
 

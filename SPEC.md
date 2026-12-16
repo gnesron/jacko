@@ -184,7 +184,7 @@ Appen får en egen del for kondisjon ved siden av styrke. Første versjon støtt
 | Øvelser kondisjon | Sko |
 | Innstillinger | Tannhjul |
 
-**Kondisjonsøvelser** er øktformater som «4×4 løping» eller «Rolig tur». Hver har aktivitet (løping), minutter per drag og minutter pause. Antall drag hører til økta og velges under logging, slik som antall sett for styrke. Lista på Øvelser kondisjon grupperes etter aktivitet, for eksempel under overskriften «Løping». En rolig tur er en øvelse med ett langt drag og 0 min pause.
+**Kondisjonsøvelser** er øktformater som «4×4 løping» eller «Rolig tur». Hver har aktivitet (valgt i «Ny øvelse»; foreløpig bare løping, og en ny aktivitet er én linje i `ACTIVITIES` i `js/cardio-plan.js`), minutter per drag og minutter pause. Antall drag hører til økta og velges under logging, slik som antall sett for styrke. Lista på Øvelser kondisjon grupperes etter aktivitet, for eksempel under overskriften «Løping». En rolig tur er en øvelse med ett langt drag og 0 min pause.
 
 **Hjem kondisjon** viser kondisjonsøvelsene som kort med «Start», og siste kondisjonsøkt. Det trengs ingen egne maler, siden øvelsen allerede beskriver hele økta.
 
@@ -198,7 +198,7 @@ Appen får en egen del for kondisjon ved siden av styrke. Første versjon støtt
 - Puls er snittpulsen for hele draget, slik klokka viser den.
 - Fullfør viser antall drag, distanse i drag, snittfart og snittpuls, og eventuelle nye PR-er.
 
-**Progresjon:** Hovedtallet er «fart ved 170», estimert fart ved en fast referansepuls. Det tilsvarer e1RM for styrke. Hvilepuls og referansepuls (standard 170) settes i Innstillinger.
+**Progresjon:** Hovedtallet er «fart ved 170», estimert fart ved en fast referansepuls. Det tilsvarer e1RM for styrke. Hvilepuls (standard 60) og referansepuls (standard 170) settes i Innstillinger. Fart ved referansepuls regnes ut når den vises og lagres ikke, så en ny hvilepuls slår gjennom i all historikk.
 
 ```latex
 v_{170} = v \cdot \frac{170 - HR_{hvile}}{HR_{snitt} - HR_{hvile}}

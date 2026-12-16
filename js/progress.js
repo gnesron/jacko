@@ -224,3 +224,121 @@ export function personalRecords(historySets, sessionsById, type = 'weight_reps')
     repsAtWeight: [...repsByWeight.values()].sort((a, b) => b.weightKg - a.weightKg),
   };
 }
+
+// ---- Kondisjon ----
+
+export const DEFAULT_HR = { restingHr: 60, referenceHr: 170 };
+
+/** Distansen i et drag lagres ikke, den regnes ut som fart × varighet. */
+export function dragDistanceKm(set) {
+  if (!set.speedKmh || !set.durationSec) return 0;
+  return set.speedKmh * (set.durationSec / 3600);
+}
+
+/**
+ * Fart ved referansepuls: v · (HRref − HRhvile) / (HRsnitt − HRhvile).
+ * null uten puls, eller når snittpulsen ikke er over hvilepulsen.
+ */
+export function speedAtReference(set, { restingHr, referenceHr } = DEFAULT_HR) {
+  if (!set?.speedKmh || !set.avgHr || set.avgHr <= restingHr) return null;
+  return set.speedKmh * ((referenceHr - restingHr) / (set.avgHr - restingHr));
+}
+
+// Fart vises med én desimal, så «likt» betyr likt på tiendels km/t.
+const compareSpeeds = (a, b) => Math.sign(Math.round(a * 10) - Math.round(b * 10));
+
+/**
+ * Status for et drag mot samme drag forrige gang: better, same, worse eller none.
+ * Har begge puls, sammenlignes fart ved referansepuls; ellers farten alene.
+ */
+export function compareDrag(current, previous, hr = DEFAULT_HR) {
+  if (!previous?.speedKmh || !current?.speedKmh) return 'none';
+  const now = speedAtReference(current, hr);
+  const before = speedAtReference(previous, hr);
+  const [a, b] = now != null && before != null ? [now, before] : [current.speedKmh, previous.speedKmh];
+  return ['worse', 'same', 'better'][compareSpeeds(a, b) + 1];
+}
+
+/**
+ * PR-er for ett drag mot alle tidligere drag: speedAtRef (beste fart ved referansepuls) og speed (raskeste drag).
+ * Første gang øvelsen gjøres gir ingen PR, som for styrke.
+ */
+export function dragPRs(drag, prior, hr = DEFAULT_HR) {
+  if (!isWorkingSet(drag) || !prior.length || !drag.speedKmh) return [];
+  const prs = [];
+  const atRef = speedAtReference(drag, hr);
+  const bestAtRef = maxOf(prior.map((p) => speedAtReference(p, hr)));
+  if (atRef != null && (bestAtRef == null || compareSpeeds(atRef, bestAtRef) > 0)) {
+    prs.push({ kind: 'speedAtRef', value: atRef });
+  }
+  const fastest = maxOf(prior.map((p) => p.speedKmh));
+  if (fastest == null || compareSpeeds(drag.speedKmh, fastest) > 0) {
+    prs.push({ kind: 'speed', value: drag.speedKmh });
+  }
+  return prs;
+}
+
+/** Distanse-PR for øvelsen i `session` mot alle tidligere fullførte økter. */
+export function sessionDistancePR(historySets, sessionsById, session) {
+  const distances = new Map();
+  for (const set of historySets) {
+    if (!isWorkingSet(set)) continue;
+    const other = sessionsById.get(set.sessionId);
+    const counts = set.sessionId === session.id
+      || (other?.finishedAt && other.startedAt < session.startedAt);
+    if (counts) distances.set(set.sessionId, (distances.get(set.sessionId) ?? 0) + dragDistanceKm(set));
+  }
+  const current = distances.get(session.id);
+  distances.delete(session.id);
+  if (!current || !distances.size) return null;
+  return round(current) > round(maxOf([...distances.values()])) ? { kind: 'distance', value: current } : null;
+}
+
+/** Beste PR per type for en kondisjonsøvelse i en økt, til oppsummeringen. */
+export function cardioSessionPRs(historySets, sessionsById, session, hr = DEFAULT_HR) {
+  const best = new Map();
+  for (const drag of historySets.filter((set) => set.sessionId === session.id)) {
+    for (const pr of dragPRs(drag, priorSets(drag, historySets, sessionsById, session), hr)) {
+      if (!best.has(pr.kind) || pr.value > best.get(pr.kind).value) best.set(pr.kind, pr);
+    }
+  }
+  const distance = sessionDistancePR(historySets, sessionsById, session);
+  return [...best.values(), ...(distance ? [distance] : [])];
+}
+
+/**
+ * Ett punkt per fullført kondisjonsøkt, eldste først:
+ * { sessionId, date, bestSpeedAtRef, avgSpeedAtRef, topSpeed, distanceKm }.
+ */
+export function cardioTimeline(historySets, sessionsById, hr = DEFAULT_HR) {
+  const bySession = new Map();
+  for (const set of historySets) {
+    const session = sessionsById.get(set.sessionId);
+    if (!isWorkingSet(set) || !session?.finishedAt) continue;
+    if (!bySession.has(session.id)) bySession.set(session.id, { session, sets: [] });
+    bySession.get(session.id).sets.push(set);
+  }
+  return [...bySession.values()]
+    .sort((a, b) => a.session.startedAt.localeCompare(b.session.startedAt))
+    .map(({ session, sets }) => {
+      const atRef = sets.map((set) => speedAtReference(set, hr));
+      return {
+        sessionId: session.id,
+        date: session.startedAt,
+        bestSpeedAtRef: maxOf(atRef),
+        avgSpeedAtRef: average(atRef),
+        topSpeed: maxOf(sets.map((set) => set.speedKmh)),
+        distanceKm: sets.reduce((sum, set) => sum + dragDistanceKm(set), 0),
+      };
+    });
+}
+
+/** Gjeldende rekorder for en kondisjonsøvelse. */
+export function cardioRecords(historySets, sessionsById, hr = DEFAULT_HR) {
+  const timeline = cardioTimeline(historySets, sessionsById, hr);
+  return {
+    speedAtRef: bestPoint(timeline, 'bestSpeedAtRef'),
+    speed: bestPoint(timeline, 'topSpeed'),
+    distance: bestPoint(timeline, 'distanceKm'),
+  };
+}
